@@ -7,10 +7,10 @@ import utopia.disciple.controller.Gateway
 import utopia.disciple.controller.parse.ResponseParser
 import utopia.disciple.model.request.{Request, StringBody, Timeout}
 import utopia.flow.collection.CollectionExtensions._
-import utopia.flow.collection.immutable.{Empty, Pair, Single}
+import utopia.flow.collection.immutable.{Empty, OptimizedIndexedSeq, Pair, Single}
 import utopia.flow.error.ErrorExtensions._
 import utopia.flow.generic.casting.ValueConversions._
-import utopia.flow.generic.model.immutable.{Model, Value}
+import utopia.flow.generic.model.immutable.{Constant, Model, Value}
 import utopia.flow.generic.model.mutable.DataType.{ModelType, PairType, VectorType}
 import utopia.flow.generic.model.mutable.MutableModel
 import utopia.flow.generic.model.template.HasPropertiesLike.HasProperties
@@ -34,8 +34,8 @@ import vf.myapidoc.controller.testing.TestContext.{TestScribe, pathParamR}
 import vf.myapidoc.database.store.ExamplesDb
 import vf.myapidoc.database.value.DocUpdateId
 import vf.myapidoc.model.cached.testing.Test
-import vf.myapidoc.model.combined.api.{DetailedApiNode, DetailedPossibleResponse}
-import vf.myapidoc.model.combined.schema.DetailedModelSchema
+import vf.myapidoc.model.combined.api.{DetailedApiNode, DetailedPossibleResponse, DetailedRequestBodySchema}
+import vf.myapidoc.model.combined.schema.{DetailedModelSchema, DetailedPropertySchema}
 import vf.myapidoc.model.error.TestFailedException
 import vf.myapidoc.util.Common._
 import vf.myapidoc.util.ValueUtils
@@ -361,18 +361,10 @@ class TestContext(apiId: Int, apiName: String, apiRootUrl: String, testsView: Vi
 	 */
 	def request(method: Method, pathOrNode: Either[String, DetailedApiNode], line: Int) = {
 		// Resolves the path parameters. Fails if all parameters can't be resolved.
-		val path = resolvePath(pathOrNode, line)
+		// TODO: Document these parameters
+		val (path, resolvedPathParams) = resolvePath(pathOrNode, line)
 		// May include a request body from the current state
-		val (body, queryParams) = {
-			// Case: Body not supported by the used method => Skips body
-			if (method == Get || method == Delete)
-				Value.empty -> apply("query").modelOr {
-					pathOrNode.toOption.flatMap { _.get(method).flatMap { _.queryParams }.flatMap(constructModel) }
-						.getOrElse(Model.empty)
-				}
-			else
-				resolveRequestParams(pathOrNode, method, line)
-		}
+		val (body, queryParams, resolvedBodyAndQueryParams) = resolveRequestParams(pathOrNode, method, line)
 		log(s"\nSending $method $path")
 		logBody(body, sensitiveKeys)
 		val startTime = Now.toInstant
@@ -518,72 +510,100 @@ class TestContext(apiId: Int, apiName: String, apiRootUrl: String, testsView: Vi
 		}
 	}
 	
-	private def resolvePath(pathOrNode: Either[String, DetailedApiNode], line: Int) = pathOrNode match {
-		// Case: Targeting a custom path => Resolves path parameters using a regular expression
-		case Left(relativePath) =>
-			pathParamR.divide(relativePath).iterator
-				.map { _.leftOrMap { param =>
-					apply(param.drop(1).dropRight(1)).tryString match {
-						case Success(value) => value
-						case Failure(error) =>
+	/**
+	 * Resolves a request path by placing the path parameters based on this context's current state.
+	 * If multiple paths are available, determines the used path based on this context's current settings and state.
+	 * @param pathOrNode Either a custom path (Left) or the targeted API node.
+	 * @param line Line on which this request is made (for error logging)
+	 * @return Two values:
+	 *         1. Resolved path as a string
+	 *         1. Documented path parameters that received a value in this operation (as parameter-value pairs)
+	 */
+	@throws[TestFailedException]("If the path cannot fully be resolved")
+	private def resolvePath(pathOrNode: Either[String, DetailedApiNode], line: Int) =
+		pathOrNode match {
+			// Case: Targeting a custom path => Resolves path parameters using a regular expression
+			case Left(relativePath) =>
+				val path = pathParamR.divide(relativePath).iterator
+					.map { _.leftOrMap { param =>
+						apply(param.substring(1, param.length - 1)).tryString.getOrMap { error =>
 							val message = s"Couldn't resolve $param in $relativePath"
 							log(s"Failure: $message")
 							throw new TestFailedException(message, line, cause = error)
-					}
-				} }
-				.mkString
-		// Case: Targeting an API node => Resolves the documented path parameters
-		case Right(node) =>
-			// Checks whether multiple alternative paths are available.
-			// Orders the paths, if so.
-			val pathOptions = node.absolutePaths.oneOrMany match {
-				case Left(only) => Single(only)
-				case Right(options) =>
-					val prefCount = preferredPathElements.size
-					options.sortBy { case (path, _) =>
-						val pathElems = path.splitIterator(Regex.forwardSlash).toSet
-						preferredPathElements.findIndexWhere(pathElems.contains).getOrElse(prefCount)
-					}
-			}
-			// Attempts to resolve the path parameters.
-			pathOptions.tryMapAny { case (path, params) =>
-				params.foldLeft[Try[String]](Success(path)) { (path, param) =>
-					path.flatMap { path =>
-						apply(param.name).tryString match {
-							case Success(value) => Success(path.replace(s"{${ param.name }}", value))
-							case Failure(error) =>
-								Failure(new TestFailedException(s"Couldn't resolve path parameter: ${ param.name }",
-									line, cause = error))
 						}
-					}
-				}
-			} match {
-				// Case: Path acquired
-				case Right(path) =>
-					// Logs if multiple paths were available
-					if (pathOptions.hasSize > 1)
-						log(s"Uses path $path")
-					path
+					} }
+					.mkString
+				path -> Empty
 				
-				// Case: Failed to resolve the path => Throws
-				case Left(failures) =>
-					failures.emptyOneOrMany match {
-						case None =>
-							throw new TestFailedException(s"${ node.name } doesn't specify a request path", line)
-						case Some(Left(failure)) =>
-							throw new TestFailedException(s"Couldn't resolve ${ node.name }'s path parameters", line,
-								cause = failure)
-						case Some(Right(failures)) =>
-							failures.logWith("Failed to resolve path parameters", Model.from("node" -> node.name),
-								subContext = "resolve.path.multipleOptions.failed")
-							throw new TestFailedException(s"Failed to resolve ${ node.name }'s path parameters", line,
-								cause = failures.head)
-					}
-			}
-	}
-	private def resolveRequestParams(pathOrNode: Either[String, DetailedApiNode], method: Method, line: Int): (Value, Model) = {
+			// Case: Targeting an API node => Resolves the documented path parameters
+			case Right(node) =>
+				// Checks whether multiple alternative paths are available.
+				// Orders the paths, if so.
+				val pathOptions = node.absolutePaths.oneOrMany match {
+					case Left(only) => Single(only)
+					case Right(options) =>
+						val prefCount = preferredPathElements.size
+						options.sortBy { case (path, _) =>
+							val pathElems = path.splitIterator(Regex.forwardSlash).toSet
+							preferredPathElements.findIndexWhere(pathElems.contains).getOrElse(prefCount)
+						}
+				}
+				// Attempts to resolve the path parameters.
+				pathOptions.tryMapAny { case (path, params) =>
+					params
+						.tryMapAll { param =>
+							apply(param.name).tryString match {
+								case Success(value) => Success(param -> value)
+								case Failure(error) =>
+									Failure(new TestFailedException(s"Couldn't resolve path parameter: ${ param.name }",
+										line, cause = error))
+							}
+						}
+						.map { resolvedParams =>
+							val resolvedPath = resolvedParams.foldLeft(path) { case (path, (param, value)) =>
+								path.replace(s"{${ param.name }}", value)
+							}
+							resolvedPath -> resolvedParams
+						}
+				} match {
+					// Case: Path acquired
+					case Right(path) =>
+						// Logs if multiple paths were available
+						if (pathOptions.hasSize > 1)
+							log(s"Uses path ${ path._1 }")
+						path
+					
+					// Case: Failed to resolve the path => Throws
+					case Left(failures) =>
+						failures.emptyOneOrMany match {
+							case None =>
+								throw new TestFailedException(s"${ node.name } doesn't specify a request path", line)
+							case Some(Left(failure)) =>
+								throw new TestFailedException(s"Couldn't resolve ${ node.name }'s path parameters", line,
+									cause = failure)
+							case Some(Right(failures)) =>
+								failures.logWith("Failed to resolve path parameters", Model.from("node" -> node.name),
+									subContext = "resolve.path.multipleOptions.failed")
+								throw new TestFailedException(s"Failed to resolve ${ node.name }'s path parameters", line,
+									cause = failures.head)
+						}
+				}
+		}
+	private def resolveRequestParams(pathOrNode: Either[String, DetailedApiNode], method: Method,
+	                                 line: Int): (Value, Model, Seq[(DetailedPropertySchema, Value)]) =
+	{
 		val customBody = apply("body")
 		val customQueryParams = apply("query")
+		def defaultResult = {
+			val body = {
+				if (method == Get || method == Delete)
+					Value.empty
+				else
+					customBody
+			}
+			(body, customQueryParams.getModel, Empty)
+		}
+		
 		pathOrNode.toOption match {
 			// Case: Targeting a documented API node
 			//       => Uses the custom body or constructs a body using contextual information
@@ -591,71 +611,140 @@ class TestContext(apiId: Int, apiName: String, apiRootUrl: String, testsView: Vi
 				node.get(method) match {
 					case Some(impl) =>
 						// Uses the first defined request body schema
-						val body: Value = impl.requestBodyOptions.headOption match {
-							// Case: Request body documentation found
-							case Some(bodySchema) =>
-								val body = customBody.nonEmptyOrElse {
-									// Attempts to construct the body using contextual information
-									bodySchema.modelType.flatMap(constructModel): Value
-								}
-								// Case: Required body is missing => Fails
-								if (impl.requiresRequestBody && body.isEmpty) {
-									val message = "Required body not specified"
-									log(s"Failure: $message")
-									throw new TestFailedException(message, line)
-								}
-								// Case: An array is requested => Attempts to convert the body into a vector
-								else if (bodySchema.isArray)
-									body.getVector
+						val bodySchemaOptions = impl.requestBodyOptions
+							.bestMatch(_.modelType.isDefined, _.customContentType.isEmpty, !_.isArray)
+						val (body, resolvedBodyParams) = {
+							// Case: No request body has been documented => Only includes the custom body, if specified
+							if (bodySchemaOptions.isEmpty) {
+								if (impl.requiresRequestBody && customBody.isEmpty)
+									throw new TestFailedException("A (custom) request body is required", line)
 								else
-									body
-								
-							// Case: No request body documentation is present
-							//       => May fail if a required body is missing
-							case None =>
-								if (impl.requiresRequestBody && customBody.isEmpty) {
-									val message = s"$method ${ node.name }'s request body hasn't been documented"
-									log(s"Failure: $message")
-									throw new TestFailedException(message, line)
-								}
-								else
-									customBody
+									customBody -> Empty
+							}
+							else
+								bodySchemaOptions
+									.tryMapAny { constructRequestModel(_, customBody, line, impl.requiresRequestBody) }
+									.rightOrMap { errors =>
+										errors.logWith("Failed to resolve the request body",
+											Model.from("nodeName" -> node.name, "method" -> method.identifier,
+												"implementationId" -> impl.id),
+											subContext = "resolve.requestParams.body")
+										throw new TestFailedException("Failed to construct request body", line,
+											cause = errors.head)
+									}
 						}
+						
 						// Constructs the query parameters
-						val queryParams = customQueryParams.model.getOrElse {
-							impl.queryParams.flatMap(constructModel).getOrElse(Model.empty)
+						val (queryParams, resolvedQueryParams) = customQueryParams.model match {
+							case Some(customParams) => customParams -> Empty
+							case None =>
+								impl.queryParams match {
+									case Some(paramsSchema) => resolveModel(paramsSchema, required = false)
+									case None => Model.empty -> Empty
+								}
 						}
-						body -> queryParams
+						
+						(body, queryParams, resolvedBodyParams ++ resolvedQueryParams)
 						
 					// Case: Undocumented method implementation
 					//       => Logs a warning and applies the custom body, if specified
 					case None =>
 						log(s"Warning: No documentation exists for $method ${ node.name }")
-						customBody -> customQueryParams.getModel
+						defaultResult
 				}
 			// Case: Custom request => Applies the custom body, if specified
-			case None => customBody -> customQueryParams.getModel
+			case None => defaultResult
 		}
 	}
 	
-	private def constructModel(modelSchema: DetailedModelSchema): Option[Model] = {
-		val result = Model(modelSchema.properties.flatMap[(String, Value)] { prop =>
-			val value: Value = prop.contentType match {
-				case Some(contentSchema) => constructModel(contentSchema)
-				case None => apply(prop.name)
-			}
-			if (value.isEmpty) {
-				if (prop.isRequired)
-					scribe.in("construct.model.missingValue").warning("Required property value is missing",
-						Model.from("schemaId" -> modelSchema.id, "schemaName" -> modelSchema.name,
-							"propName" -> prop.name))
-				None
-			}
+	private def constructRequestModel(schema: DetailedRequestBodySchema, customBody: Value, line: Int,
+	                                  bodyIsRequired: Boolean): Try[(Value, Seq[(DetailedPropertySchema, Value)])] =
+	{
+		// Attempts to construct the body using contextual information
+		val (body, resolvedParams): (Value, Seq[(DetailedPropertySchema, Value)]) = {
+			if (customBody.nonEmpty)
+				customBody -> Empty
 			else
-				Some(prop.name -> (if (prop.isArray.isCertainlyTrue) value.getVector else value))
-		})
-		result.notEmpty
+				schema.modelType match {
+					case Some(contentSchema) =>
+						val (model, params) = resolveModel(contentSchema, required = bodyIsRequired)
+						(Some(model).filter { _.nonEmpty }: Value) -> params
+						
+					case None => Value.empty -> Empty
+				}
+		}
+		// Case: Required body is missing => Fails
+		if (bodyIsRequired && body.isEmpty) {
+			val message = "Required body not specified"
+			log(s"Failure: $message")
+			Failure(new TestFailedException(message, line))
+		}
+		// Case: An array is requested => Attempts to convert the body into a vector
+		else if (schema.isArray)
+			Success(body.withType(VectorType) -> resolvedParams)
+		else
+			Success(body -> resolvedParams)
 	}
+	private def resolveModel(schema: DetailedModelSchema, required: Boolean) = {
+		val params = resolveModelParams(schema, requiredInContext = required).toOptimizedSeq
+		val model = Model.withConstants(
+			params.iterator.filter { _._3 }.map { case (prop, value, _) => Constant(prop.name, value) })
+		
+		model -> params.map { case (prop, value, _) => prop -> value }
+	}
+	private def resolveModelParams(modelSchema: DetailedModelSchema,
+	                               requiredInContext: Boolean): Iterator[(DetailedPropertySchema, Value, Boolean)] =
+		modelSchema.properties.iterator.flatMap { prop =>
+			// Checks whether this property should contain a nested model
+			prop.contentType match {
+				// Case: Nested model => Constructs it recursively
+				case Some(contentSchema) =>
+					// Resolves the parameters to place in this model
+					val (directParams, lowerParams) =
+						resolveModelParams(contentSchema, requiredInContext = requiredInContext && prop.isRequired)
+							// Separates the parameters to place in this model from the lower level parameters
+							.divideWith { case (prop, value, direct) =>
+								if (direct)
+									Right(prop -> value)
+								else
+									Left(prop -> value)
+							}
+					val forwardedLowerParamsIter = lowerParams.iterator
+						.map { case (prop, value) => (prop, value, false) }
+					
+					// Case: No parameters to wrap
+					if (directParams.isEmpty) {
+						if (requiredInContext && prop.isRequired)
+							scribe.in("resolve.modelParams.emptyNested").warning("Required nested model was empty",
+								Model.from("parentSchemaId" -> modelSchema.id, "parentSchemaName" -> modelSchema.name,
+									"propName" -> prop.name, "nestedSchemaId" -> contentSchema.id,
+									"nestedSchemaName" -> contentSchema.name))
+						forwardedLowerParamsIter
+					}
+					else {
+						// Wraps the direct parameters in a model
+						val model = Model.withConstants(
+							directParams.map { case (prop, value) => Constant(prop.name, value) })
+						// Returns both the model and the acquired parameters
+						forwardedLowerParamsIter ++
+							directParams.iterator.map { case (prop, value) => (prop, value, false) } ++
+							Single((prop, model: Value, true))
+					}
+					
+				// Case: Basic value => Acquires the value from this context's current state
+				case None =>
+					val value = apply(prop.name)
+					if (value.isEmpty) {
+						if (requiredInContext && prop.isRequired)
+							scribe.in("resolve.modelParams.missingValue").warning("Required property value is missing",
+								Model.from("schemaId" -> modelSchema.id, "schemaName" -> modelSchema.name,
+									"propName" -> prop.name))
+						Empty
+					}
+					else
+						Single((prop, value, true))
+			}
+		}
 	
 	// Expects sensitivePropNames to be in lower case
 	private def logBody(body: Value, sensitivePropNames: => IterableOnce[String]) =

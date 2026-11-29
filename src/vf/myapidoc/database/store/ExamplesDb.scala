@@ -57,6 +57,7 @@ object ExamplesDb
 	 *         - Success(None) if storing was skipped because there already existed enough examples.
 	 *         - Failure if failed to write the response body into a local file
 	 */
+	// TODO: Also record the request
 	def storeResponseExample(nodeName: => String, method: => Method, doc: DetailedPossibleResponse, body: Value,
 	                         rawBody: => String, contentType: => Option[ContentType])
 	                        (implicit connection: Connection, docId: DocUpdateId) =

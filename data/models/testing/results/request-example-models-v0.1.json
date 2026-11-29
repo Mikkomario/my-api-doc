@@ -30,7 +30,7 @@
   {
     "name": "ExamplePropertyValue",
     "access": "prop",
-    "doc": "Documents a single property value received from a tested API",
+    "doc": "Documents a single property value included in an example request or response",
     "props": [
       {
         "name": "responseId",
