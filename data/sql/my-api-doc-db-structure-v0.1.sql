@@ -217,7 +217,7 @@ CREATE TABLE `possible_property_value`(
 -- Represents a response received from a tested API
 -- tested_api_version_id: ID of the tested API (document) version
 -- status_id:             ID of the response (status) documentation entry that matches the received response
--- relative_file_path:    Path to the file where the response body is stored. Relative to the examples directory.
+-- relative_file_path:    Path to the file where the response body is stored. Relative to the examples -directory.
 -- created:               Time when this example response was added to the database
 CREATE TABLE `example_response`(
 	`id` INT NOT NULL PRIMARY KEY AUTO_INCREMENT, 

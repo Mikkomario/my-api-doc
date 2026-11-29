@@ -11,6 +11,7 @@ import utopia.flow.generic.model.template.ModelConvertible
 import utopia.flow.parse.file.FileExtensions._
 import utopia.flow.time.Now
 import vf.myapidoc.model.factory.example.ExampleResponseFactory
+import vf.myapidoc.util.Common
 
 import java.nio.file.Path
 import java.time.Instant
@@ -38,8 +39,7 @@ object ExampleResponseData extends FromModelFactoryWithSchema[ExampleResponseDat
   * @param testedApiVersionId ID of the tested API (document) version
   * @param statusId           ID of the response (status) documentation entry that matches the 
   *                           received response
-  * @param relativeFilePath   Path to the file where the response body is stored. Relative to the 
-  *                           examples directory.
+  * @param relativeFilePath   Path to the file where the response body is stored. Relative to the examples -directory.
   * @param created            Time when this example response was added to the database
   * @author Mikko Hilpinen
   * @since 30.10.2026, v0.1
@@ -47,6 +47,14 @@ object ExampleResponseData extends FromModelFactoryWithSchema[ExampleResponseDat
 case class ExampleResponseData(testedApiVersionId: Int, statusId: Int, relativeFilePath: Path, created: Instant = Now)
 	extends ExampleResponseFactory[ExampleResponseData] with ModelConvertible
 {
+	// COMPUTED ------------------------
+	
+	/**
+	 * @return Path to the file that records this example response's body
+	 */
+	def path = Common.examplesDirectory / relativeFilePath
+	
+	
 	// IMPLEMENTED	--------------------
 	
 	override def toModel = Model(Vector("testedApiVersionId" -> testedApiVersionId, "statusId" -> statusId,

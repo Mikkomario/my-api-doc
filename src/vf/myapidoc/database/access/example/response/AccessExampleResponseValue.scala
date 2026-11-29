@@ -35,7 +35,7 @@ case class AccessExampleResponseValue(access: AccessColumn) extends AccessValue
 	  */
 	lazy val statusId = apply(model.statusId).optional { v => v.int }
 	/**
-	  * Path to the file where the response body is stored. Relative to the examples directory.
+	  * Path to the file where the response body is stored. Relative to the examples -directory.
 	  */
 	lazy val relativeFilePath = 
 		apply(model.relativeFilePath).optional[Path] { v => v.string.map { Paths.get(_) } } { _.toJson }

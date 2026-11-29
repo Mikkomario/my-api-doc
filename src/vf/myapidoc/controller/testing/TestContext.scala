@@ -1,8 +1,8 @@
 package vf.myapidoc.controller.testing
 
-import utopia.access.model.{ContentType, Headers}
 import utopia.access.model.enumeration.Method.{Delete, Get}
 import utopia.access.model.enumeration.{Method, Status}
+import utopia.access.model.{ContentType, Headers}
 import utopia.disciple.controller.Gateway
 import utopia.disciple.controller.parse.ResponseParser
 import utopia.disciple.model.request.{Request, StringBody, Timeout}
@@ -38,6 +38,7 @@ import vf.myapidoc.model.combined.api.{DetailedApiNode, DetailedPossibleResponse
 import vf.myapidoc.model.combined.schema.DetailedModelSchema
 import vf.myapidoc.model.error.TestFailedException
 import vf.myapidoc.util.Common._
+import vf.myapidoc.util.ValueUtils
 
 import java.nio.file.Paths
 import scala.util.{Failure, Success, Try}
@@ -657,8 +658,8 @@ class TestContext(apiId: Int, apiName: String, apiRootUrl: String, testsView: Vi
 	}
 	
 	// Expects sensitivePropNames to be in lower case
-	private def logBody(body: Value, sensitivePropNames: => IterableOnce[String]) = {
-		if (body.nonEmpty)
+	private def logBody(body: Value, sensitivePropNames: => IterableOnce[String]) =
+		if (!ValueUtils.valueIsEmpty(body))
 			body.model match {
 				case Some(body) =>
 					if (body.nonEmpty)
@@ -674,7 +675,6 @@ class TestContext(apiId: Int, apiName: String, apiRootUrl: String, testsView: Vi
 						}
 					}
 			}
-	}
 	private def logBodyValue(writer: BufferedPrintWriter, value: Value, sensitivePropNames: Set[String],
 	                         indentation: Int): Unit =
 	{
@@ -730,16 +730,16 @@ class TestContext(apiId: Int, apiName: String, apiRootUrl: String, testsView: Vi
 		responseDoc match {
 			// Case: Documentation exists => Records the response to the DB
 			case Some(doc) =>
-				cPool.logging { implicit c =>
-					implicit val updateId: DocUpdateId = DocUpdateId.latest(apiId)
-					ExamplesDb.storeResponseExample(nodeName, method, doc, responseBodyValue, responseBodyStr,
-						contentType)
-				}
+				if (!ValueUtils.valueIsEmpty(responseBodyValue))
+					cPool.logging { implicit c =>
+						implicit val updateId: DocUpdateId = DocUpdateId.latest(apiId)
+						ExamplesDb.storeResponseExample(nodeName, method, doc, responseBodyValue, responseBodyStr,
+							contentType)
+					}
 			// Case: No documentation => Records a local file containing the received response
 			case None =>
-				Paths
-					.get(s"examples/unimplemented/${
-						nodeName.toLowerCase.replace(" ", "-") }-$method-$statusCode-$Today-1.json")
+				(examplesDirectory/s"unimplemented/${
+					nodeName.toLowerCase.replace(" ", "-") }-$method-$statusCode-$Today-1.json")
 					.createParentDirectories()
 					.flatMap { path => path.unique.write(responseBodyStr) }
 					.logWith("Failed to write a response body example")

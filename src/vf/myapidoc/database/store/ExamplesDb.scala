@@ -5,11 +5,13 @@ import utopia.access.model.enumeration.ContentCategory.{Application, Text}
 import utopia.access.model.enumeration.Method
 import utopia.flow.collection.CollectionExtensions._
 import utopia.flow.collection.immutable.{Empty, Pair, Single}
+import utopia.flow.generic.casting.ValueConversions._
 import utopia.flow.generic.model.immutable.{Constant, Model, Value}
 import utopia.flow.generic.model.mutable.DataType.{ModelType, PairType, VectorType}
 import utopia.flow.operator.equality.EqualsExtensions._
 import utopia.flow.parse.file.FileExtensions._
 import utopia.flow.time.Today
+import utopia.scribe.core.controller.logging.Scribe
 import utopia.vault.database.Connection
 import vf.myapidoc.database.access.example.prop.AccessExamplePropertyValues
 import vf.myapidoc.database.access.example.prop.undocumented.AccessUndocumentedProperties
@@ -32,6 +34,8 @@ import scala.util.Success
 object ExamplesDb
 {
 	// ATTRIBUTES    -----------------
+	
+	private implicit val scribe: Scribe = newScribe("DB.Examples")
 	
 	private val maxValueLength = 1024
 	
@@ -57,6 +61,15 @@ object ExamplesDb
 	                         rawBody: => String, contentType: => Option[ContentType])
 	                        (implicit connection: Connection, docId: DocUpdateId) =
 	{
+		// Removes previous examples that no longer exist on the disk
+		val examplesToDeleteIds = AccessExampleResponses.matchingStatus(doc.id).idsAndPaths
+			.iterator.filterNot { _._2.exists }.map { _._1 }.toIntSet
+		if (examplesToDeleteIds.nonEmpty) {
+			scribe.in("delete.removed").info("Deleted examples that are no longer present on the disk",
+				Model.from("node" -> nodeName, "count" -> examplesToDeleteIds.size))
+			AccessExampleResponses(examplesToDeleteIds).delete()
+		}
+		
 		// Matches the received properties with the expected model schema
 		// Also looks for received properties that didn't match the documentation
 		val (matchedValues, undocumentedValues) = doc.body
@@ -349,7 +362,7 @@ object ExamplesDb
 					// Case: Received value is not within the accepted values
 					//       => Takes note of this property / value, but ignores too long values
 					if ((matchingSchema.isRequired && prop.isEmpty) ||
-						(prop.nonEmpty && !matchingSchema.dataType.accepts(prop.value)))
+						(prop.nonEmpty && !matchingSchema.data.dataType.accepts(prop.value)))
 						Single((schema, Some(matchingSchema), prop)).filter { _._3.toJson.length <= maxValueLength }
 					// Case: Received value is expected => Checks for nested model schemas
 					else

@@ -20,7 +20,7 @@
       {
         "name": "relativeFilePath",
         "type": "Path",
-        "doc": "Path to the file where the response body is stored. Relative to the examples directory."
+        "doc": "Path to the file where the response body is stored. Relative to the examples -directory."
       },
       {
         "type": "creation"

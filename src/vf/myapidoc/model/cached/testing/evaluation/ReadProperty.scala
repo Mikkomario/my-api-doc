@@ -2,8 +2,9 @@ package vf.myapidoc.model.cached.testing.evaluation
 
 import utopia.flow.generic.casting.ValueConversions._
 import utopia.flow.generic.model.immutable.Value
-import utopia.flow.generic.model.mutable.DataType.{ModelType, PairType, StringType, VectorType}
+import utopia.flow.generic.model.mutable.DataType.StringType
 import vf.myapidoc.controller.testing.TestContext
+import vf.myapidoc.util.ValueUtils
 
 /**
  * Evaluates the value of a value's property
@@ -27,8 +28,8 @@ case class ReadProperty(from: TestEvaluation, key: String) extends TestEvaluatio
 		// Case: No property value specified => Checks for a custom key
 		else
 			key.toLowerCase match {
-				case "isempty" | "empty" => valueIsEmpty(origin)
-				case "nonempty" | "isdefined" | "defined" => !valueIsEmpty(origin)
+				case "isempty" | "empty" => ValueUtils.valueIsEmpty(origin)
+				case "nonempty" | "isdefined" | "defined" => !ValueUtils.valueIsEmpty(origin)
 				case "size" | "length" =>
 					if (origin.isOfType(StringType))
 						origin.getString.length
@@ -46,15 +47,4 @@ case class ReadProperty(from: TestEvaluation, key: String) extends TestEvaluatio
 					}
 			}
 	}
-	
-	
-	// OTHER    --------------------------
-	
-	private def valueIsEmpty(value: Value) = value.isEmpty || (value.dataType match {
-		case StringType => value.getString.isEmpty
-		case VectorType => value.getVector.isEmpty
-		case PairType => value.getPair.isEmpty
-		case ModelType => !value.getModel.nonEmptyPropertiesIterator.hasNext
-		case _ => false
-	})
 }
