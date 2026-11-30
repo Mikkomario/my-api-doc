@@ -73,146 +73,13 @@ object ExamplesDb
 		
 		// Matches the received properties with the expected model schema
 		// Also looks for received properties that didn't match the documentation
-		val (matchedValues, undocumentedValues) = doc.body
-			.flatMap { bodySchema =>
-				bodySchema.modelType.map { contentSchema =>
-					val (matchesIter, undocumentedIter) = {
-						if (bodySchema.isArray) {
-							val receivedModels = body.getVector.flatMap { _.model }
-							val matchesIter = receivedModels.iterator.flatMap { matchPropertyValues(contentSchema, _) }
-							val undocumentedIter = receivedModels.iterator
-								.flatMap { findUndocumentedValues(contentSchema, _) }
-							
-							matchesIter -> undocumentedIter
-						}
-						else
-							body.model match {
-								case Some(receivedBody) =>
-									matchPropertyValues(contentSchema, receivedBody) ->
-										findUndocumentedValues(contentSchema, receivedBody)
-								case None => Iterator.empty -> Iterator.empty
-							}
-					}
-					// Only includes up to 3 or 5 distinct values per matched property
-					val matchedValues = matchesIter
-						.groupMapMap { _._1.id } { _._2 } { _.iterator.distinct.take(3).toOptimizedSeq }
-						.withDefaultValue(Empty)
-					val undocumentedValues = undocumentedIter
-						.groupMapMap { case (model, prop, received) =>
-							val propKey = prop match {
-								case Some(prop) => Right(prop.id)
-								case None => Left(received.name)
-							}
-							model.id -> propKey
-						} { _._3.value } { _.iterator.distinct.take(5).toOptimizedSeq }
-					
-					matchedValues -> undocumentedValues
-				}
-			}
-			// If no documentation existed, yields placeholder values
-			.getOrElse {
-				Map[Int, Seq[Value]]().withDefaultValue(Empty) ->
-					Map[(Int, Either[String, Int]), IndexedSeq[Value]]()
-			}
+		val (matchedValues, undocumentedValues) = reviewReceivedResponseBodyProperties(doc, body)
 		
 		// Finds properties that could benefit from the additional values
-		val examplesToAddIter = {
-			if (matchedValues.isEmpty)
-				Iterator.empty
-			else {
-				val existingExamples = AccessExamplePropertyValues.documented.ofProperties(matchedValues.keys)
-					.valuesPerProp
-				matchedValues.iterator
-					.flatMap { case (propId, newValues) =>
-						val valuesToAddIter = existingExamples.get(propId) match {
-							case Some(existingValues) =>
-								if (existingValues.size < 3)
-									newValues.iterator.filter { v => !existingValues.exists { _ ~== v } }
-										.take(3 - existingValues.size)
-								else
-									Iterator.empty
-							case None => newValues.iterator
-						}
-						valuesToAddIter.map { propId -> _ }
-					}
-			}
-		}
+		val examplesToAddIter = prepareResponsePropertyExamplesToStore(matchedValues)
 		
 		// Checks which of the undocumented cases have already been recorded
-		val (missingRecordsIter, newUnexpectedValuesIter) = {
-			// Case: No undocumented entries
-			if (undocumentedValues.isEmpty)
-				Iterator.empty -> Iterator.empty
-			else {
-				// Divides the undocumented cases into undocumented properties and unexpected values
-				val (missingProperties, unexpectedValues) = undocumentedValues
-					.divideWith { case ((modelId, propSchema), values) =>
-						propSchema match {
-							case Left(propName) => Left((modelId, propName, values))
-							case Right(propId) => Right(propId -> values)
-						}
-					}
-				val newMissingRecordsIter = {
-					// Case: No undocumented properties
-					if (missingProperties.isEmpty)
-						Iterator.empty
-					// Case: Undocumented properties were encountered
-					//       => Pulls existing cases and checks whether new inserts are appropriate
-					//          (limits up to 5 examples per property per API version)
-					else {
-						val existing = AccessUndocumentedProperties
-							.inModels(missingProperties.iterator.map { _._1 })
-							.whereResponses.fromCurrentApiVersion
-							.valuesByProperty
-						
-						missingProperties.iterator.flatMap { case (modelId, name, values) =>
-							existing.get(modelId -> name) match {
-								case Some(existingValues) =>
-									val capacity = 5 - existingValues.size
-									if (capacity <= 0)
-										Iterator.empty
-									else
-										values.iterator.filterNot { v => existingValues.exists { _ ~== v } }
-											.take(capacity).map { (modelId, name, _) }
-								
-								case None => values.iterator.map { (modelId, name, _) }
-							}
-						}
-					}
-				}
-				val newUndocumentedValuesIter = {
-					// Case: No unexpected values
-					if (unexpectedValues.isEmpty)
-						Iterator.empty
-					// Case: Unexpected values were encountered
-					//       => Pulls existing examples and checks whether new inserts are appropriate
-					//          (again, limits to 5 examples per property per API version)
-					else {
-						// WET WET
-						val existing = AccessExamplePropertyValues.undocumented
-							.ofProperties(unexpectedValues.iterator.map { _._1 })
-							.whereResponses.fromCurrentApiVersion
-							.valuesPerProp
-						
-						unexpectedValues.iterator.flatMap { case (propId, values) =>
-							existing.get(propId) match {
-								case Some(existingValues) =>
-									val capacity = 5 - existingValues.size
-									if (capacity <= 0)
-										Iterator.empty
-									else
-										values.iterator.filterNot { v => existingValues.exists { _ ~== v } }
-											.take(capacity).map { propId -> _ }
-								
-								case None => values.iterator.map { propId -> _ }
-							}
-						}
-					}
-				}
-				
-				(newMissingRecordsIter, newUndocumentedValuesIter)
-			}
-		}
+		val (missingRecordsIter, newUnexpectedValuesIter) = prepareUndocumentedCasesToStore(undocumentedValues)
 		
 		// Checks whether it's appropriate to insert a new response example
 		// Case: New examples are appropriate
@@ -240,56 +107,194 @@ object ExamplesDb
 			Success(None)
 	}
 	
-	private def insertResponseExample(nodeName: String, method: Method, doc: DetailedPossibleResponse, rawBody: String,
-	                                  parsedBody: Value, contentType: Option[ContentType])
-	                                 (implicit connection: Connection, docId: DocUpdateId) =
+	/**
+	 * Compares the received response body against the documented response body.
+	 * Collects matching property values, as well as cases where additional properties were received.
+	 * @param doc Response documentation
+	 * @param body Received response body as a Value
+	 * @return Returns two maps:
+	 *         1. Matches between existing properties and received values:
+	 *              - Keys are property schema IDs
+	 *              - Values are received distinct values (up to 3 values per property)
+	 *         1. Properties that were not documented, or where the received value differed from the documentation:
+	 *              - Keys consist of two parts:
+	 *                  1. ID of the associated (lowest level) model schema
+	 *                  1. Either:
+	 *                      - Right: ID of the matching property schema
+	 *                      - Left: Name of the undocumented property
+	 *                  1. Received values (up to 5 distinct values)
+	 */
+	private def reviewReceivedResponseBodyProperties(doc: DetailedPossibleResponse, body: Value): (Map[Int, Seq[Value]], Map[(Int, Either[String, Int]), Seq[Value]]) =
+		doc.body
+			.flatMap { bodySchema =>
+				// Matches received properties against the response body (model) schema
+				bodySchema.modelType.map { contentSchema =>
+					// Also checks for cases where a received property has not been documented
+					val (matchesIter, undocumentedIter) = {
+						// Case: Response body is defined as an array in the documentation
+						//       => Expects the received body to contain n JSON objects
+						if (bodySchema.isArray) {
+							val receivedModels = body.getVector.flatMap { _.model }
+							val matchesIter = receivedModels.iterator.flatMap { matchPropertyValues(contentSchema, _) }
+							val undocumentedIter = receivedModels.iterator
+								.flatMap { findUndocumentedValues(contentSchema, _) }
+							
+							matchesIter -> undocumentedIter
+						}
+						// Case: Response body is defined as a single JSON object in the documentation
+						//       => Compares the received body directly
+						else
+							body.model match {
+								case Some(receivedBody) =>
+									matchPropertyValues(contentSchema, receivedBody) ->
+										findUndocumentedValues(contentSchema, receivedBody)
+								case None => Iterator.empty -> Iterator.empty
+							}
+					}
+					// Only includes up to 3 or 5 distinct values per matched property
+					val matchedValues = matchesIter
+						.groupMapMap { _._1.id } { _._2 } { _.iterator.distinct.take(3).toOptimizedSeq }
+						.withDefaultValue(Empty)
+					val undocumentedValues = undocumentedIter
+						.groupMapMap { case (model, prop, received) =>
+							val propKey = prop match {
+								case Some(prop) => Right(prop.id)
+								case None => Left(received.name)
+							}
+							model.id -> propKey
+						} { _._3.value } { _.iterator.distinct.take(5).toOptimizedSeq }
+					
+					matchedValues -> undocumentedValues
+				}
+			}
+			// If no documentation existed, yields empty placeholder values
+			.getOrElse {
+				Map[Int, Seq[Value]]().withDefaultValue(Empty) ->
+					Map[(Int, Either[String, Int]), IndexedSeq[Value]]()
+			}
+	
+	private def prepareResponsePropertyExamplesToStore(matchedValues: Map[Int, Seq[Value]])
+	                                                  (implicit connection: Connection) =
 	{
-		// Determines the file type used
-		val fileType = contentType match {
-			case Some(cType) =>
-				if (cType == Application.ndJson)
-					"ndjson"
-				else if (cType == Application.xml)
-					"xml"
-				else if (cType == Text.html)
-					"html"
-				else if (cType == Text.csv)
-					"csv"
-				else if (cType.category == Text)
-					"txt"
-				else
-					"json"
-			case None => "json"
-		}
-		val isJson = fileType == "json" || fileType == "ndjson"
-		
-		// Finds a unique path
-		val basePath = s"responses/${ nodeName.toLowerCase.replace(" ", "-") }/$method-${ doc.statusCode }-$Today"
-		val (relativePath, path) = Iterator.iterate(1) { _ + 1 }
-			.map { i =>
-				val relativePath = s"$basePath-$i.$fileType"
-				val path = examplesDirectory/relativePath
-				relativePath -> path
-			}
-			.find { _._2.notExists }.get
-		
-		// Omits sensitive information
-		val sensitiveProps = doc.sensitivePropertyNamesIterator.toSet
-		val contentToWrite = {
-			if (sensitiveProps.isEmpty)
-				rawBody
-			else {
-				val placeholder = if (isJson) "\"<omitted>\"" else if (fileType == "xml") "omitted" else "<omitted>"
-				propertiesIteratorFrom(parsedBody).filter { prop => sensitiveProps.contains(prop.name) }
-					.map { _.value }.filter { _.nonEmpty }
-					.map { value => if (isJson) value.toJson else value.getString }
-					.foldLeft(rawBody) { _.replace(_, placeholder) }
+		// Case: No examples received
+		if (matchedValues.isEmpty)
+			Iterator.empty
+		else {
+			// Pulls existing examples and checks whether additional entries should be inserted
+			val existingExamples = AccessExamplePropertyValues.documented.ofProperties(matchedValues.keys)
+				.valuesPerProp
+			matchedValues.iterator.flatMap { case (propId, newValues) =>
+				val valuesToAddIter = existingExamples.get(propId) match {
+					// Case: Existing examples found => Stores up to 3 distinct values, including the existing entries
+					case Some(existingValues) =>
+						if (existingValues.size < 3)
+							newValues.iterator.filter { v => !existingValues.exists { _ ~== v } }
+								.take(3 - existingValues.size)
+						else
+							Iterator.empty
+							
+					// Case: No examples exist for this property => Prepares to store all received values
+					case None => newValues.iterator
+				}
+				valuesToAddIter.map { propId -> _ }
 			}
 		}
-		
-		// Writes the example file and stores the DB entry
-		path.write(contentToWrite).map { _ =>
-			ExampleResponseDbModel.insert(ExampleResponseData(docId.connectedValue, doc.id, relativePath))
+	}
+	
+	/**
+	 * Determines, which of the encountered undocumented properties & unexpected property values should be recorded
+	 * to the DB.
+	 * @param undocumentedValues Received undocumented values, as returned by [[reviewReceivedResponseBodyProperties]]
+	 * @param connection Implicit DB connection
+	 * @param updateId Implicit doc update ID
+	 * @return Returns two iterators:
+	 *         1. An iterator that yields the undocumented properties to store. Each entry contains:
+	 *              1. ID of the matching model schema
+	 *              1. Name of this property (many entries may exist for a single property name)
+	 *              1. Example value
+	 *         1. An iterator that yields the unexpected property values. Each entry contains:
+	 *              1. ID of the matching property schema (many entries may exist for a single property)
+	 *              1. Received value
+	 */
+	private def prepareUndocumentedCasesToStore(undocumentedValues: Map[(Int, Either[String, Int]), Seq[Value]])
+	                                           (implicit connection: Connection,
+	                                            updateId: DocUpdateId): (Iterator[(Int, String, Value)], Iterator[(Int, Value)]) =
+	{
+		// Case: No undocumented entries
+		if (undocumentedValues.isEmpty)
+			Iterator.empty -> Iterator.empty
+		else {
+			// Divides the undocumented cases into undocumented properties and unexpected values
+			val (missingProperties, unexpectedValues) = undocumentedValues
+				.divideWith { case ((modelId, propSchema), values) =>
+					propSchema match {
+						case Left(propName) => Left((modelId, propName, values))
+						case Right(propId) => Right(propId -> values)
+					}
+				}
+			// Determines which missing properties should be stored
+			val newMissingRecordsIter = {
+				// Case: No undocumented properties
+				if (missingProperties.isEmpty)
+					Iterator.empty
+				// Case: Undocumented properties were encountered
+				//       => Pulls existing cases and checks whether new inserts are appropriate
+				//          (limits up to 5 examples per property per API version)
+				else {
+					val existing = AccessUndocumentedProperties
+						.inModels(missingProperties.iterator.map { _._1 })
+						.whereResponses.fromCurrentApiVersion
+						.valuesByProperty
+					
+					missingProperties.iterator.flatMap { case (modelId, name, values) =>
+						existing.get(modelId -> name) match {
+							// Case: Existing examples found => Checks whether additional examples are appropriate
+							case Some(existingValues) =>
+								val capacity = 5 - existingValues.size
+								if (capacity <= 0)
+									Iterator.empty
+								else
+									values.iterator.filterNot { v => existingValues.exists { _ ~== v } }
+										.take(capacity).map { (modelId, name, _) }
+							
+							// Case: No examples exist in the DB => Returns all received values
+							case None => values.iterator.map { (modelId, name, _) }
+						}
+					}
+				}
+			}
+			// Determines which unexpected values should be stored
+			val newUndocumentedValuesIter = {
+				// Case: No unexpected values
+				if (unexpectedValues.isEmpty)
+					Iterator.empty
+				// Case: Unexpected values were encountered
+				//       => Pulls existing examples and checks whether new inserts are appropriate
+				//          (again, limits to 5 examples per property per API version)
+				else {
+					// WET WET
+					val existing = AccessExamplePropertyValues.undocumented
+						.ofProperties(unexpectedValues.iterator.map { _._1 })
+						.whereResponses.fromCurrentApiVersion
+						.valuesPerProp
+					
+					unexpectedValues.iterator.flatMap { case (propId, values) =>
+						existing.get(propId) match {
+							case Some(existingValues) =>
+								val capacity = 5 - existingValues.size
+								if (capacity <= 0)
+									Iterator.empty
+								else
+									values.iterator.filterNot { v => existingValues.exists { _ ~== v } }
+										.take(capacity).map { propId -> _ }
+							
+							case None => values.iterator.map { propId -> _ }
+						}
+					}
+				}
+			}
+			
+			(newMissingRecordsIter, newUndocumentedValuesIter)
 		}
 	}
 	
@@ -383,7 +388,60 @@ object ExamplesDb
 				case None => Single((schema, None, prop)).filter { _._3.toJson.length <= maxValueLength }
 			}
 		}
+	
+	private def insertResponseExample(nodeName: String, method: Method, doc: DetailedPossibleResponse, rawBody: String,
+	                                  parsedBody: Value, contentType: Option[ContentType])
+	                                 (implicit connection: Connection, docId: DocUpdateId) =
+	{
+		// Determines the file type used
+		val fileType = contentType match {
+			case Some(cType) =>
+				if (cType == Application.ndJson)
+					"ndjson"
+				else if (cType == Application.xml)
+					"xml"
+				else if (cType == Text.html)
+					"html"
+				else if (cType == Text.csv)
+					"csv"
+				else if (cType.category == Text)
+					"txt"
+				else
+					"json"
+			case None => "json"
+		}
+		val isJson = fileType == "json" || fileType == "ndjson"
 		
+		// Finds a unique path
+		val basePath = s"responses/${ nodeName.toLowerCase.replace(" ", "-") }/$method-${ doc.statusCode }-$Today"
+		val (relativePath, path) = Iterator.iterate(1) { _ + 1 }
+			.map { i =>
+				val relativePath = s"$basePath-$i.$fileType"
+				val path = examplesDirectory/relativePath
+				relativePath -> path
+			}
+			.find { _._2.notExists }.get
+		
+		// Omits sensitive information
+		val sensitiveProps = doc.sensitivePropertyNamesIterator.toSet
+		val contentToWrite = {
+			if (sensitiveProps.isEmpty)
+				rawBody
+			else {
+				val placeholder = if (isJson) "\"<omitted>\"" else if (fileType == "xml") "omitted" else "<omitted>"
+				propertiesIteratorFrom(parsedBody).filter { prop => sensitiveProps.contains(prop.name) }
+					.map { _.value }.filter { _.nonEmpty }
+					.map { value => if (isJson) value.toJson else value.getString }
+					.foldLeft(rawBody) { _.replace(_, placeholder) }
+			}
+		}
+		
+		// Writes the example file and stores the DB entry
+		path.write(contentToWrite).map { _ =>
+			ExampleResponseDbModel.insert(ExampleResponseData(docId.connectedValue, doc.id, relativePath))
+		}
+	}
+	
 	private def propertiesIteratorFrom(value: Value): Iterator[Constant] = {
 		if (value.isEmpty)
 			Iterator.empty
