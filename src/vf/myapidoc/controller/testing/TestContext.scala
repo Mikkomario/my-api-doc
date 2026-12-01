@@ -7,7 +7,7 @@ import utopia.disciple.controller.Gateway
 import utopia.disciple.controller.parse.ResponseParser
 import utopia.disciple.model.request.{Request, StringBody, Timeout}
 import utopia.flow.collection.CollectionExtensions._
-import utopia.flow.collection.immutable.{Empty, OptimizedIndexedSeq, Pair, Single}
+import utopia.flow.collection.immutable.{Empty, Pair, Single}
 import utopia.flow.error.ErrorExtensions._
 import utopia.flow.generic.casting.ValueConversions._
 import utopia.flow.generic.model.immutable.{Constant, Model, Value}
@@ -845,6 +845,4 @@ class TestContext(apiId: Int, apiName: String, apiRootUrl: String, testsView: Vi
 					.flatMap { path => path.unique.write(responseBodyStr) }
 					.logWith("Failed to write a response body example")
 		}
-	
-	private def standardizeRef(str: String) = str.toLowerCase.filter { _.isLetterOrDigit }
 }

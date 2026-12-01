@@ -80,11 +80,4 @@ package object store
 					case None => Empty
 				}
 		}
-	
-	/**
-	 * Standardizes a reference so that it may be used in Maps
-	 * @param reference A reference to standardize
-	 * @return Standardized version of the specified reference
-	 */
-	def standardizeRef(reference: String) = reference.filter { _.isLetter }.toLowerCase
 }

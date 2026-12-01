@@ -109,18 +109,19 @@ object ExamplesDb
 		if (examplesToAddIter.hasNext || missingRecordsIter.hasNext || newUnexpectedValuesIter.hasNext ||
 			AccessExampleResponses.matchingStatus(doc.id).size < 3 || requestExamplesAreNeeded)
 			insertResponseExample(nodeName, method, doc, rawBody, body, contentType).map { storedExample =>
-				// Stores the property examples from 2 inputs:
+				// Stores the property examples from 3 inputs:
 				//      1. Request parameters
-				//      2. Matched response body values
-				// TODO: Refactor this bit to include the request parameters and to include all non-sensitive
-				//  response values (we want to document full responses instead of only unique values)
+				//      2. Collected response body examples
+				//      3. Collected unexpected response values
 				val storedPropExamples = ExamplePropertyValueDbModel.insert(
-					(examplesToAddIter.map { case (propId, value) =>
-						ExamplePropertyValueData(storedExample.id, propId, value, matchedDocumentation = true)
-					} ++ newUnexpectedValuesIter.map { case (propId, value) =>
-						ExamplePropertyValueData(storedExample.id, propId, value)
-					})
-					.toOptimizedSeq)
+					(requestParameters.iterator
+						.flatMap { case (propId, values) => values.iterator.map { value => (propId, value, true) } } ++
+						examplesToAddIter.map { case (propId, value) => (propId, value, true) } ++
+						newUnexpectedValuesIter.map { case (propId, value) => (propId, value, false) })
+						.map { case (propId, value, expected) =>
+							ExamplePropertyValueData(storedExample.id, propId, value, matchedDocumentation = expected)
+						}
+						.toOptimizedSeq)
 				val storedUndocumentedProps = UndocumentedPropertyDbModel.insert(missingRecordsIter
 					.map { case (modelId, propName, value) =>
 						UndocumentedPropertyData(storedExample.id, modelId, propName, value)

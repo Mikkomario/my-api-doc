@@ -60,4 +60,13 @@ object Common
 	 * @return A lazily initialized scribe interface
 	 */
 	def newScribe(context: => String) = LazyScribe { synagogue.in(context) }
+	
+	/**
+	 * Standardizes a reference so that it may be used in a map where whitespace-, special character-,
+	 * and casing differences are ignored.
+	 * @param ref A reference
+	 * @return A standardized version of the specified reference only containing the included letters & digits,
+	 *         in lower case.
+	 */
+	def standardizeRef(ref: String) = ref.toLowerCase.filter { _.isLetterOrDigit }
 }

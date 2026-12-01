@@ -13,8 +13,6 @@ Add ask variant of prompt
 
 Add write to file function
 
-Add example requests
-
 We need a command for checking the current auth method
 
 Add support for messages in assert statements

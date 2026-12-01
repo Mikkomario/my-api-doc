@@ -12,7 +12,7 @@ object AccessApi extends AccessOneRoot[AccessApi[Api]]
 }
 
 /**
-  * Used for accessing individual apis from the DB at a time
+  * Used for accessing individual APIs from the DB at a time
   * @author Mikko Hilpinen
   * @since 16.10.2026, v0.1
   */

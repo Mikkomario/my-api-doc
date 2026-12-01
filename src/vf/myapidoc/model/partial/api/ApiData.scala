@@ -40,7 +40,6 @@ case class ApiData(name: String, created: Instant = Now) extends ApiFactory[ApiD
 	override def toModel = Model(Pair("name" -> name, "created" -> created))
 	
 	override def withCreated(created: Instant) = copy(created = created)
-	
 	override def withName(name: String) = copy(name = name)
 }
 

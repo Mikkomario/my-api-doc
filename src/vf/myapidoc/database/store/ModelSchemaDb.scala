@@ -20,7 +20,7 @@ import vf.myapidoc.model.cached.doc.{NewNamedModel, NewProperty}
 import vf.myapidoc.model.combined.schema.{CompleteModelSchema, DetailedModelSchema, DetailedPropertySchema}
 import vf.myapidoc.model.partial.schema.{AlternativePropertyTypeData, ModelSchemaData, PossiblePropertyValueData, PropertySchemaData}
 import vf.myapidoc.model.stored.schema.{AlternativePropertyType, ModelSchema, PossiblePropertyValue, PropertySchema}
-import vf.myapidoc.util.Common.newScribe
+import vf.myapidoc.util.Common._
 
 import scala.collection.mutable
 

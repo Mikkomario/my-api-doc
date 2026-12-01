@@ -312,7 +312,7 @@ object TestCommands
 		
 		private val testsP = Pointer.eventful(initialTests)
 		private val mappedTestsP =
-			testsP.map { _.iterator.map { t => standardize(t.name) -> t }.toMap }
+			testsP.map { _.iterator.map { t => standardizeRef(t.name) -> t }.toMap }
 		implicit val context: TestContext = new TestContext(apiId, apiName, apiRootUrl, testsP,
 			sensitiveApiPropertyNames = nodes.iterator.flatMap { _.sensitivePropertyNamesIterator }.toSet)
 		
@@ -345,7 +345,7 @@ object TestCommands
 		}
 		
 		def resolveTest(testName: String) = {
-			val key = standardize(testName)
+			val key = standardizeRef(testName)
 			val tests = mappedTestsP.value
 			tests.get(key).orElse {
 				tests.iterator.filter { _._1.contains(key) }.map { _._2 }.toOptimizedSeq.emptyOneOrMany match {
@@ -407,7 +407,7 @@ object TestCommands
 		
 		private def writeFailedCode(error: TestFailedException): Unit = {
 			if (error.line >= 0)
-				error.test.ifNotEmpty.flatMap { t => mappedTestsP.value.get(standardize(t)) }.foreach { test =>
+				error.test.ifNotEmpty.flatMap { t => mappedTestsP.value.get(standardizeRef(t)) }.foreach { test =>
 					println(s"\n${ test.name }\n${ "-" * test.name.length }")
 					test.lines.take(error.line + 1).foreach(println)
 					test.lines.lift(error.line).foreach { lastLine =>
@@ -449,7 +449,5 @@ object TestCommands
 					case _ => ()
 				}
 		}
-		
-		private def standardize(str: String) = str.toLowerCase.filter { _.isLetterOrDigit }.mkString
 	}
 }

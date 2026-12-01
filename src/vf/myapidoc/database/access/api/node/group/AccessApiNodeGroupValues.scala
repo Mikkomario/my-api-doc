@@ -1,9 +1,11 @@
 package vf.myapidoc.database.access.api.node.group
 
 import utopia.flow.generic.casting.ValueConversions._
-import utopia.vault.nosql.targeting.columns.{AccessManyColumns, AccessValues}
+import utopia.vault.database.Connection
+import utopia.vault.nosql.targeting.columns.AccessManyColumns
 import vf.myapidoc.database.access.api.update.AccessVersionedDocElementValues
 import vf.myapidoc.database.storable.api.ApiNodeGroupDbModel
+import vf.myapidoc.util.Common._
 
 /**
   * Used for accessing api node group values from the DB
@@ -31,5 +33,15 @@ case class AccessApiNodeGroupValues(access: AccessManyColumns) extends AccessVer
 	  * Description of this group's function or theme
 	  */
 	lazy val descriptions = apply(model.description) { v => v.getString }
+	
+	
+	// COMPUTED ------------------------
+	
+	/**
+	 * @param connection Implicit DB connection
+	 * @return A map where keys are standardized node group names and values are node group IDs
+	 */
+	def standardizedNameToId(implicit connection: Connection) =
+		access.toMap(model.name, model.id) { v => standardizeRef(v.getString) } { _.getInt }
 }
 

@@ -1,10 +1,12 @@
 package vf.myapidoc.database.access.api
 
+import utopia.vault.database.value.LazyDbValue
 import utopia.vault.nosql.targeting.columns.{AccessManyColumns, HasValues}
-import utopia.vault.nosql.targeting.many.{AccessManyRoot, AccessRowsWrapper, AccessWrapper, TargetingMany, TargetingManyLike, TargetingManyRows, TargetingTimeline, WrapOneToManyAccess, WrapRowAccess}
+import utopia.vault.nosql.targeting.many._
 import utopia.vault.nosql.targeting.one.TargetingOne
 import vf.myapidoc.database.reader.api.ApiDbReader
 import vf.myapidoc.model.stored.api.Api
+import vf.myapidoc.util.Common._
 
 object AccessApis 
 	extends WrapRowAccess[AccessApiRows] with WrapOneToManyAccess[AccessCombinedApis] 
@@ -14,11 +16,22 @@ object AccessApis
 	
 	override val root = apply(ApiDbReader)
 	
+	private val nameToIdCache = LazyDbValue.lookUp { implicit c => root.standardizedNameToId }
+	
 	
 	// IMPLEMENTED	--------------------
 	
 	override def apply[A](access: TargetingManyRows[A]) = AccessApiRows(access)
 	override def apply[A](access: TargetingMany[A]) = AccessCombinedApis(access)
+	
+	
+	// OTHER    ------------------------
+	
+	/**
+	 * @param name An API name
+	 * @return A lazily resolved ID of the API matching that name
+	 */
+	def idForName(name: String) = nameToIdCache.map { _.get(standardizeRef(name)) }
 }
 
 /**

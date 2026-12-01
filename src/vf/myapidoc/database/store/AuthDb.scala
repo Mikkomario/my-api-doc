@@ -13,6 +13,7 @@ import vf.myapidoc.model.enumeration.TokenUseType
 import vf.myapidoc.model.enumeration.TokenUseType.{Basic, Bearer}
 import vf.myapidoc.model.partial.auth.{AuthTokenTypeData, ScopeData}
 import vf.myapidoc.model.stored.auth.AuthTokenType
+import vf.myapidoc.util.Common._
 
 /**
  * Provides functions for interacting with authorization data
