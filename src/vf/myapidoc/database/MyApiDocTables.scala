@@ -146,6 +146,12 @@ object MyApiDocTables extends Tables(cPool)
 	 */
 	lazy val testsFile = apply("tests_file")
 	
+	/**
+	 * Table that contains doc access requirements (Specifies an authorization requirement for
+	 * accessing some part of the API documentation.)
+	 */
+	lazy val docAccessRequirement = apply("doc_access_requirement")
+	
 	
 	// OTHER	--------------------
 	

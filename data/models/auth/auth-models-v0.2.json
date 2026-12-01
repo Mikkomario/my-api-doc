@@ -59,10 +59,17 @@
       {
         "name": "restrictedTokenTypeId",
         "ref": "documented_auth_token_type",
-        "doc": "ID of the token type linked with restricted documentation"
+        "with": "toTokenType",
+        "doc": "ID of the (documented) token type linked with restricted documentation"
       },
       {
-        "ref": ""
+        "name": "requiredScopeId",
+        "ref": "scope",
+        "with": "requiringScope",
+        "doc": "ID of the authorization scope required to access the linked part of the documentation."
+      },
+      {
+        "type": "creation"
       }
     ]
   }

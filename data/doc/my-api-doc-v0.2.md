@@ -1,6 +1,6 @@
 # My Api Doc
-Version: **v0.1**  
-Updated: 2026-11-12
+Version: **v0.2**  
+Updated: 2026-12-01
 
 ## Table of Contents
 - [Enumerations](#enumerations)
@@ -13,20 +13,21 @@ Updated: 2026-11-12
     - [Api Node](#api-node)
     - [Api Node Group](#api-node-group)
     - [Api Node Method Implementation](#api-node-method-implementation)
+    - [Api Node Path](#api-node-path)
     - [Body Schema](#body-schema)
     - [Doc Update](#doc-update)
     - [Node Auth Link](#node-auth-link)
     - [Node Auth Scope Link](#node-auth-scope-link)
     - [Node Auth Type Link](#node-auth-type-link)
-    - [Path Parameters Schema Link](#path-parameters-schema-link)
     - [Possible Response Status](#possible-response-status)
     - [Query Parameters Schema Link](#query-parameters-schema-link)
     - [Request Body Schema](#request-body-schema)
     - [Response Body Schema](#response-body-schema)
     - [Versioned Doc Element](#versioned-doc-element)
   - [Auth](#auth)
-    - [Auth Token Type](#auth-token-type)
-    - [Scope](#scope)
+    - [Doc Access Requirement](#doc-access-requirement)
+    - [Documented Auth Token Type](#documented-auth-token-type)
+    - [Documented Scope](#documented-scope)
   - [Example](#example)
     - [Example Property Value](#example-property-value)
     - [Example Response](#example-response)
@@ -78,14 +79,14 @@ Default Value: **Bearer**
 - **Basic** (2) - Represents the basic authentication use-case, which combines username and password.
 
 Utilized by the following 1 classes:
-- [Auth Token Type](#auth-token-type)
+- [Documented Auth Token Type](#documented-auth-token-type)
 
 ## Packages and Classes
 Below are listed all classes introduced in My Api Doc, grouped by package and in alphabetical order.  
-There are a total number of 5 packages and 27 classes
+There are a total number of 5 packages and 28 classes
 
 ### Api
-This package contains the following 16 classes: [Additional Node Auth Scope Requirement](#additional-node-auth-scope-requirement), [Api](#api), [Api Node](#api-node), [Api Node Group](#api-node-group), [Api Node Method Implementation](#api-node-method-implementation), [Body Schema](#body-schema), [Doc Update](#doc-update), [Node Auth Link](#node-auth-link), [Node Auth Scope Link](#node-auth-scope-link), [Node Auth Type Link](#node-auth-type-link), [Path Parameters Schema Link](#path-parameters-schema-link), [Possible Response Status](#possible-response-status), [Query Parameters Schema Link](#query-parameters-schema-link), [Request Body Schema](#request-body-schema), [Response Body Schema](#response-body-schema), [Versioned Doc Element](#versioned-doc-element)
+This package contains the following 16 classes: [Additional Node Auth Scope Requirement](#additional-node-auth-scope-requirement), [Api](#api), [Api Node](#api-node), [Api Node Group](#api-node-group), [Api Node Method Implementation](#api-node-method-implementation), [Api Node Path](#api-node-path), [Body Schema](#body-schema), [Doc Update](#doc-update), [Node Auth Link](#node-auth-link), [Node Auth Scope Link](#node-auth-scope-link), [Node Auth Type Link](#node-auth-type-link), [Possible Response Status](#possible-response-status), [Query Parameters Schema Link](#query-parameters-schema-link), [Request Body Schema](#request-body-schema), [Response Body Schema](#response-body-schema), [Versioned Doc Element](#versioned-doc-element)
 
 #### Additional Node Auth Scope Requirement
 Links an additional required scope to an auth-scope link
@@ -96,8 +97,8 @@ Links an additional required scope to an auth-scope link
 Additional Node Auth Scope Requirement contains the following 2 properties:
 - **Scope Link Id** - `scopeLinkId: Int` - ID of the auth-scope link that requires the additional scope
   - Refers to [Node Auth Scope Link](#node-auth-scope-link)
-- **Scope Id** - `scopeId: Int` - ID of the additional authorization scope required by the node.
-  - Refers to [Scope](#scope)
+- **Documented Scope Id** - `documentedScopeId: Int` - ID of the additional authorization scope required by the node.
+  - Refers to [Documented Scope](#documented-scope)
 
 #### Api
 Represents a documented API
@@ -113,10 +114,10 @@ Api contains the following 2 properties:
 
 ##### Referenced from
 - [Api Node Group](#api-node-group).`apiId`
-- [Auth Token Type](#auth-token-type).`apiId`
 - [Doc Update](#doc-update).`apiId`
+- [Documented Auth Token Type](#documented-auth-token-type).`apiId`
+- [Documented Scope](#documented-scope).`apiId`
 - [Model Schema](#model-schema).`apiId`
-- [Scope](#scope).`apiId`
 - [Test Url](#test-url).`apiId`
 - [Tests File](#tests-file).`apiId`
 
@@ -124,18 +125,16 @@ Api contains the following 2 properties:
 Represents an individual API node implementation
 
 ##### Details
-- Uses 2 database **indices**: `name_no_spaces`, `relative_path`
+- Uses **index**: `name_no_spaces`
 
 ##### Properties
-Api Node contains the following 8 properties:
+Api Node contains the following 7 properties:
 - **Original Update Id** - `originalUpdateId: Int` - ID of the update that introduced this element (version)
   - Refers to [Doc Update](#doc-update)
 - **Group Id** - `groupId: Int` - ID of the node group this node belongs to
   - Refers to [Api Node Group](#api-node-group)
 - **Name** - `name: String` - Human-readable name of this node
 - **Name No Spaces** - `nameNoSpaces: String` - A lowercase version of the node name, with no whitespace included. Used for indexing & search.
-- **Relative Path** - `relativePath: String` - Path of this node, relative to the parent node (if defined) or the API root (if no parent is defined). 
-May contain path parameters.
 - **Removing Update Id** - `removingUpdateId: Option[Int]` - ID of the update that removed or replaced this element (version)
   - Refers to [Doc Update](#doc-update)
 - **Parent Id** - `parentId: Option[Int]` - ID of the node that appears directly above/before this node on the path. 
@@ -146,10 +145,10 @@ None if no parent node appears between this node and the API root.
 ##### Referenced from
 - [Api Node](#api-node).`parentId`
 - [Api Node Method Implementation](#api-node-method-implementation).`nodeId`
+- [Api Node Path](#api-node-path).`nodeId`
 - [Node Auth Link](#node-auth-link).`nodeId`
 - [Node Auth Scope Link](#node-auth-scope-link).`nodeId`
 - [Node Auth Type Link](#node-auth-type-link).`nodeId`
-- [Path Parameters Schema Link](#path-parameters-schema-link).`nodeId`
 
 #### Api Node Group
 Defines a group of API nodes
@@ -194,6 +193,25 @@ Api Node Method Implementation contains the following 6 properties:
 - [Query Parameters Schema Link](#query-parameters-schema-link).`implementationId`
 - [Request Body Schema](#request-body-schema).`implementationId`
 
+#### Api Node Path
+Represents a path leading to an API node. Relative to the parent node (if specified) or the API root.
+
+##### Details
+- Uses **index**: `relative`
+
+##### Properties
+Api Node Path contains the following 5 properties:
+- **Original Update Id** - `originalUpdateId: Int` - ID of the update that introduced this element (version)
+  - Refers to [Doc Update](#doc-update)
+- **Node Id** - `nodeId: Int` - ID of the API node at the end of this path
+  - Refers to [Api Node](#api-node)
+- **Relative** - `relative: String` - This path as a string; Relative to the parent node (if defined) or the API root. 
+May refer to path parameters.
+- **Removing Update Id** - `removingUpdateId: Option[Int]` - ID of the update that removed or replaced this element (version)
+  - Refers to [Doc Update](#doc-update)
+- **Params Model Schema Id** - `paramsModelSchemaId: Option[Int]` - ID of the model type that describes the received path parameters. None if no path parameters are accepted.
+  - Refers to [Model Schema](#model-schema)
+
 #### Body Schema
 Common trait for request & response body schemas.
 
@@ -234,10 +252,14 @@ Doc Update contains the following 2 properties:
 - [Api Node Group](#api-node-group).`removingUpdateId`
 - [Api Node Method Implementation](#api-node-method-implementation).`originalUpdateId`
 - [Api Node Method Implementation](#api-node-method-implementation).`removingUpdateId`
-- [Auth Token Type](#auth-token-type).`originalUpdateId`
-- [Auth Token Type](#auth-token-type).`removingUpdateId`
+- [Api Node Path](#api-node-path).`originalUpdateId`
+- [Api Node Path](#api-node-path).`removingUpdateId`
 - [Body Schema](#body-schema).`originalUpdateId`
 - [Body Schema](#body-schema).`removingUpdateId`
+- [Documented Auth Token Type](#documented-auth-token-type).`originalUpdateId`
+- [Documented Auth Token Type](#documented-auth-token-type).`removingUpdateId`
+- [Documented Scope](#documented-scope).`originalUpdateId`
+- [Documented Scope](#documented-scope).`removingUpdateId`
 - [Example Response](#example-response).`testedApiVersionId`
 - [Model Schema](#model-schema).`originalUpdateId`
 - [Model Schema](#model-schema).`removingUpdateId`
@@ -247,8 +269,6 @@ Doc Update contains the following 2 properties:
 - [Node Auth Scope Link](#node-auth-scope-link).`removingUpdateId`
 - [Node Auth Type Link](#node-auth-type-link).`originalUpdateId`
 - [Node Auth Type Link](#node-auth-type-link).`removingUpdateId`
-- [Path Parameters Schema Link](#path-parameters-schema-link).`originalUpdateId`
-- [Path Parameters Schema Link](#path-parameters-schema-link).`removingUpdateId`
 - [Possible Property Value](#possible-property-value).`originalUpdateId`
 - [Possible Property Value](#possible-property-value).`removingUpdateId`
 - [Possible Response Status](#possible-response-status).`originalUpdateId`
@@ -261,8 +281,6 @@ Doc Update contains the following 2 properties:
 - [Request Body Schema](#request-body-schema).`removingUpdateId`
 - [Response Body Schema](#response-body-schema).`originalUpdateId`
 - [Response Body Schema](#response-body-schema).`removingUpdateId`
-- [Scope](#scope).`originalUpdateId`
-- [Scope](#scope).`removingUpdateId`
 - [Versioned Doc Element](#versioned-doc-element).`originalUpdateId`
 - [Versioned Doc Element](#versioned-doc-element).`removingUpdateId`
 
@@ -299,7 +317,7 @@ Node Auth Scope Link contains the following 6 properties:
 - **Node Id** - `nodeId: Int` - ID of the node that accepts the linked authorization method.
   - Refers to [Api Node](#api-node)
 - **Scope Id** - `scopeId: Int` - ID of the authorization scope required by the linked node.
-  - Refers to [Scope](#scope)
+  - Refers to [Documented Scope](#documented-scope)
 - **Removing Update Id** - `removingUpdateId: Option[Int]` - ID of the update that removed or replaced this element (version)
   - Refers to [Doc Update](#doc-update)
 - **Method** - `method: Option[Method]` - The HTTP method that the linked authorization method is used for. 
@@ -322,28 +340,12 @@ Node Auth Type Link contains the following 6 properties:
 - **Node Id** - `nodeId: Int` - ID of the node that accepts the linked authorization method.
   - Refers to [Api Node](#api-node)
 - **Auth Type Id** - `authTypeId: Int` - ID of the authorization type accepted by the linked node.
-  - Refers to [Auth Token Type](#auth-token-type)
+  - Refers to [Documented Auth Token Type](#documented-auth-token-type)
 - **Removing Update Id** - `removingUpdateId: Option[Int]` - ID of the update that removed or replaced this element (version)
   - Refers to [Doc Update](#doc-update)
 - **Method** - `method: Option[Method]` - The HTTP method that the linked authorization method is used for. 
 None if the authorization method is used as a default for all methods (where not overridden).
 - **Description** - `description: String` - A description concerning this authorization method's function in the linked node.
-
-#### Path Parameters Schema Link
-Applies a specific schema to the path parameters received by an API node.
-
-##### Details
-
-##### Properties
-Path Parameters Schema Link contains the following 4 properties:
-- **Original Update Id** - `originalUpdateId: Int` - ID of the update that introduced this element (version)
-  - Refers to [Doc Update](#doc-update)
-- **Node Id** - `nodeId: Int` - ID of the API node that accepts these parameters.
-  - Refers to [Api Node](#api-node)
-- **Model Type Id** - `modelTypeId: Int` - ID of the model type that describes the received path parameters.
-  - Refers to [Model Schema](#model-schema)
-- **Removing Update Id** - `removingUpdateId: Option[Int]` - ID of the update that removed or replaced this element (version)
-  - Refers to [Doc Update](#doc-update)
 
 #### Possible Response Status
 Defines a possible response status for an API node method call.
@@ -437,16 +439,31 @@ Versioned Doc Element contains the following 2 properties:
   - Refers to [Doc Update](#doc-update)
 
 ### Auth
-This package contains the following 2 classes: [Auth Token Type](#auth-token-type), [Scope](#scope)
+This package contains the following 3 classes: [Doc Access Requirement](#doc-access-requirement), [Documented Auth Token Type](#documented-auth-token-type), [Documented Scope](#documented-scope)
 
-#### Auth Token Type
+#### Doc Access Requirement
+Specifies an authorization requirement for accessing some part of the API documentation.
+
+##### Details
+- **Chronologically** indexed
+- Uses **index**: `created`
+
+##### Properties
+Doc Access Requirement contains the following 3 properties:
+- **Restricted Token Type Id** - `restrictedTokenTypeId: Int` - ID of the (documented) token type linked with restricted documentation
+  - Refers to [Documented Auth Token Type](#documented-auth-token-type)
+- **Required Scope Id** - `requiredScopeId: Int` - ID of the authorization scope required to access the linked part of the documentation.
+  - Refers to *scope* from another module
+- **Created** - `created: Instant` - Time when this doc access requirement was added to the database
+
+#### Documented Auth Token Type
 Represents some (custom) token type used by the documented API.
 
 ##### Details
 - Uses **index**: `name_no_spaces`
 
 ##### Properties
-Auth Token Type contains the following 6 properties:
+Documented Auth Token Type contains the following 6 properties:
 - **Original Update Id** - `originalUpdateId: Int` - ID of the update that introduced this element (version)
   - Refers to [Doc Update](#doc-update)
 - **Api Id** - `apiId: Int` - ID of the API where this token type is used.
@@ -458,16 +475,17 @@ Auth Token Type contains the following 6 properties:
 - **Use Type** - `useType: TokenUseType` - Determines how this token is applied.
 
 ##### Referenced from
+- [Doc Access Requirement](#doc-access-requirement).`restrictedTokenTypeId`
 - [Node Auth Type Link](#node-auth-type-link).`authTypeId`
 
-#### Scope
+#### Documented Scope
 Represents an authorization scope in the documented API.
 
 ##### Details
 - Uses **index**: `name`
 
 ##### Properties
-Scope contains the following 4 properties:
+Documented Scope contains the following 4 properties:
 - **Original Update Id** - `originalUpdateId: Int` - ID of the update that introduced this element (version)
   - Refers to [Doc Update](#doc-update)
 - **Api Id** - `apiId: Int` - ID of the API where this scope is used.
@@ -477,14 +495,14 @@ Scope contains the following 4 properties:
   - Refers to [Doc Update](#doc-update)
 
 ##### Referenced from
-- [Additional Node Auth Scope Requirement](#additional-node-auth-scope-requirement).`scopeId`
+- [Additional Node Auth Scope Requirement](#additional-node-auth-scope-requirement).`documentedScopeId`
 - [Node Auth Scope Link](#node-auth-scope-link).`scopeId`
 
 ### Example
 This package contains the following 3 classes: [Example Property Value](#example-property-value), [Example Response](#example-response), [Undocumented Property](#undocumented-property)
 
 #### Example Property Value
-Documents a single property value received from a tested API
+Documents a single property value included in an example request or response
 
 ##### Details
 - Uses **index**: `matched_documentation`
@@ -511,7 +529,7 @@ Example Response contains the following 4 properties:
   - Refers to [Doc Update](#doc-update)
 - **Status Id** - `statusId: Int` - ID of the response (status) documentation entry that matches the received response
   - Refers to [Possible Response Status](#possible-response-status)
-- **Relative File Path** - `relativeFilePath: Path` - Path to the file where the response body is stored. Relative to the examples directory.
+- **Relative File Path** - `relativeFilePath: Path` - Path to the file where the response body is stored. Relative to the examples -directory.
 - **Created** - `created: Instant` - Time when this example response was added to the database
 
 ##### Referenced from
@@ -570,8 +588,8 @@ Named model types are often referenced from multiple sources, while unnamed type
 - **Description** - `description: String` - Description of this model type's role / function.
 
 ##### Referenced from
+- [Api Node Path](#api-node-path).`paramsModelSchemaId`
 - [Body Schema](#body-schema).`modelTypeId`
-- [Path Parameters Schema Link](#path-parameters-schema-link).`modelTypeId`
 - [Property Schema](#property-schema).`modelTypeId`
 - [Property Schema](#property-schema).`contentTypeId`
 - [Query Parameters Schema Link](#query-parameters-schema-link).`modelTypeId`
