@@ -44,8 +44,9 @@ object NodeAuthTypeLinkData extends FromModelFactoryWithSchema[NodeAuthTypeLinkD
   * @author Mikko Hilpinen
   * @since 22.10.2026, v0.1
   */
-case class NodeAuthTypeLinkData(originalUpdateId: Int, nodeId: Int, authTypeId: Int, 
-	removingUpdateId: Option[Int] = None, method: Option[Method] = None, description: String = "") 
+case class NodeAuthTypeLinkData(originalUpdateId: Int, nodeId: Int, authTypeId: Int,
+                                removingUpdateId: Option[Int] = None, method: Option[Method] = None,
+                                description: String = "")
 	extends NodeAuthTypeLinkFactory[NodeAuthTypeLinkData] with NodeAuthLinkData 
 		with NodeAuthLinkDataLike[NodeAuthTypeLinkData]
 {

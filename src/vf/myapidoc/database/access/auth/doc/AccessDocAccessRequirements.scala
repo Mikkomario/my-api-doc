@@ -3,6 +3,8 @@ package vf.myapidoc.database.access.auth.doc
 import utopia.vault.nosql.targeting.columns.{AccessManyColumns, HasValues}
 import utopia.vault.nosql.targeting.many.{AccessManyRoot, AccessRowsWrapper, AccessWrapper, TargetingMany, TargetingManyLike, TargetingManyRows, TargetingTimeline, WrapOneToManyAccess, WrapRowAccess}
 import utopia.vault.nosql.targeting.one.TargetingOne
+import vf.myapidoc.database.MyApiDocTables
+import vf.myapidoc.database.access.auth.token.FilterByDocumentedAuthTokenType
 import vf.myapidoc.database.reader.auth.DocAccessRequirementDbReader
 import vf.myapidoc.model.stored.auth.DocAccessRequirement
 
@@ -28,14 +30,16 @@ object AccessDocAccessRequirements
   * @author Mikko Hilpinen
   * @since 01.12.2026, v0.2
   */
-abstract class AccessDocAccessRequirements[A, +Repr <: TargetingManyLike[_, Repr, 
-	_]](wrapped: AccessManyColumns) 
+abstract class AccessDocAccessRequirements[A, +Repr <: TargetingManyLike[_, Repr, _]](wrapped: AccessManyColumns)
 	extends TargetingTimeline[A, Repr, AccessDocAccessRequirement[A]] 
 		with HasValues[AccessDocAccessRequirementValues] with FilterDocAccessRequirements[Repr]
 {
 	// ATTRIBUTES	--------------------
 	
 	override lazy val values = AccessDocAccessRequirementValues(wrapped)
+	
+	lazy val joinTokenTypes = join(MyApiDocTables.documentedAuthTokenType)
+	lazy val whereTokenTypes = FilterByDocumentedAuthTokenType(joinTokenTypes)
 }
 
 /**
@@ -53,7 +57,6 @@ case class AccessDocAccessRequirementRows[A](wrapped: TargetingManyRows[A])
 	override def self = this
 	
 	override protected def wrap(newTarget: TargetingManyRows[A]) = AccessDocAccessRequirementRows(newTarget)
-	
 	override protected def wrapUniqueTarget(target: TargetingOne[Option[A]]) = 
 		AccessDocAccessRequirement(target)
 }
@@ -74,7 +77,6 @@ case class AccessCombinedDocAccessRequirements[A](wrapped: TargetingMany[A])
 	override def self = this
 	
 	override protected def wrap(newTarget: TargetingMany[A]) = AccessCombinedDocAccessRequirements(newTarget)
-	
 	override protected def wrapUniqueTarget(target: TargetingOne[Option[A]]) = 
 		AccessDocAccessRequirement(target)
 }

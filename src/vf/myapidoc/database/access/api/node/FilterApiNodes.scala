@@ -21,6 +21,11 @@ trait FilterApiNodes[+Repr] extends FilterVersionedDocElements[Repr] with IntInd
 	  */
 	def model = ApiNodeDbModel
 	
+	/**
+	 * @return Access to root level nodes (i.e. to nodes without parent nodes)
+	 */
+	def roots = filter(model.parentId.isNull)
+	
 	
 	// IMPLEMENTED	--------------------
 	

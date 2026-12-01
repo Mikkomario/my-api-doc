@@ -4,7 +4,7 @@ import utopia.vault.nosql.targeting.columns.{AccessManyColumns, HasValues}
 import utopia.vault.nosql.targeting.many._
 import utopia.vault.nosql.targeting.one.TargetingOne
 import vf.myapidoc.database.reader.api.{ApiNodeGroupDbReader, CompleteApiNodeGroupDbReader}
-import vf.myapidoc.database.storable.api.ApiNodeGroupDbModel
+import vf.myapidoc.database.storable.api.{ApiNodeDbModel, ApiNodeGroupDbModel}
 import vf.myapidoc.model.stored.api.ApiNodeGroup
 
 object AccessApiNodeGroups 
@@ -41,6 +41,8 @@ abstract class AccessApiNodeGroups[A, +Repr <: TargetingManyLike[_, Repr, _]](wr
 	// ATTRIBUTES	--------------------
 	
 	override lazy val values = AccessApiNodeGroupValues(wrapped)
+	
+	lazy val joinActiveNodes = join(ApiNodeDbModel.toActiveJoin)
 }
 
 /**

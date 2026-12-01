@@ -45,13 +45,15 @@ object NodeGroupTarget
  * @author Mikko Hilpinen
  * @since 01.12.2026, v0.2
  */
-class NodeGroupTarget(nameOrId: Either[String, Int])(implicit apiTarget: ApiTarget) extends NameOrIdPathTarget(nameOrId)
+class NodeGroupTarget(nameOrId: Either[String, Int])(implicit val apiTarget: ApiTarget)
+	extends NameOrIdPathTarget(nameOrId)
 {
 	// IMPLEMENTED  --------------------
 	
 	override protected def targetType: String = "API node group"
 	
-	override protected def accessId(id: Int): View = AccessApiNodeGroup(id)
+	// Requires the targeted group to be available in the current API doc version
+	override protected def accessId(id: Int): View = AccessApiNodeGroup(id).active
 	
 	override protected def idForName(name: String)(implicit connection: Connection): Either[RequestResult, Option[Int]] = {
 		// Resolves the targeted API
