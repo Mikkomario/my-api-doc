@@ -47,6 +47,12 @@ object ExamplesDb
 	 * @param nodeName Name of the node which this request concerns. Used in the generated file path, if needed.
 	 * @param method Method that was used. Used in the generated file path, if needed.
 	 * @param doc Matching response documentation (same node, same method, same status code)
+	 * @param requestParameters (Documented) parameters used when constructing the request.
+	 *                          Each entry contains:
+	 *                          - Key: Property schema ID
+	 *                          - Value: Value(s) assigned for that property
+	 *
+	 *                          No sensitive values should be included here!
 	 * @param body Received response body as a value
 	 * @param rawBody Received response body as a string. May be written into a local file.
 	 * @param contentType Content type listed in the response headers, if applicable
@@ -57,9 +63,9 @@ object ExamplesDb
 	 *         - Success(None) if storing was skipped because there already existed enough examples.
 	 *         - Failure if failed to write the response body into a local file
 	 */
-	// TODO: Also record the request
-	def storeResponseExample(nodeName: => String, method: => Method, doc: DetailedPossibleResponse, body: Value,
-	                         rawBody: => String, contentType: => Option[ContentType])
+	def storeResponseExample(nodeName: => String, method: => Method, doc: DetailedPossibleResponse,
+	                         requestParameters: Map[Int, Iterable[Value]], body: Value, rawBody: => String,
+	                         contentType: => Option[ContentType])
 	                        (implicit connection: Connection, docId: DocUpdateId) =
 	{
 		// Removes previous examples that no longer exist on the disk
@@ -81,12 +87,33 @@ object ExamplesDb
 		// Checks which of the undocumented cases have already been recorded
 		val (missingRecordsIter, newUnexpectedValuesIter) = prepareUndocumentedCasesToStore(undocumentedValues)
 		
+		// May check whether additional request examples are needed
+		def requestExamplesAreNeeded = {
+			if (requestParameters.isEmpty)
+				false
+			else {
+				val existingRequestValues = AccessExamplePropertyValues.ofProperties(requestParameters.keys)
+					.whereResponses.fromApiVersion(docId.connectedValue)
+					.valuesPerProp
+				requestParameters.exists { case (propId, values) =>
+					existingRequestValues.get(propId).forall { existingValues =>
+						existingValues.hasSize < 3 && values.exists { value => !existingValues.exists { _ ~== value } }
+					}
+				}
+			}
+		}
+		
 		// Checks whether it's appropriate to insert a new response example
 		// Case: New examples are appropriate
 		//       => Records the new response example and the selected property examples
 		if (examplesToAddIter.hasNext || missingRecordsIter.hasNext || newUnexpectedValuesIter.hasNext ||
-			AccessExampleResponses.matchingStatus(doc.id).size < 3)
+			AccessExampleResponses.matchingStatus(doc.id).size < 3 || requestExamplesAreNeeded)
 			insertResponseExample(nodeName, method, doc, rawBody, body, contentType).map { storedExample =>
+				// Stores the property examples from 2 inputs:
+				//      1. Request parameters
+				//      2. Matched response body values
+				// TODO: Refactor this bit to include the request parameters and to include all non-sensitive
+				//  response values (we want to document full responses instead of only unique values)
 				val storedPropExamples = ExamplePropertyValueDbModel.insert(
 					(examplesToAddIter.map { case (propId, value) =>
 						ExamplePropertyValueData(storedExample.id, propId, value, matchedDocumentation = true)

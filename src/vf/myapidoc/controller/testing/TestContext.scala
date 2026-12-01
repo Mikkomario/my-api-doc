@@ -436,8 +436,17 @@ class TestContext(apiId: Int, apiName: String, apiRootUrl: String, testsView: Vi
 								logBody(bodyValue, sensitivePropNames = statusDoc.iterator
 									.flatMap { _.sensitivePropertyNamesIterator.map { _.toLowerCase } })
 								pathOrNode.toOption.foreach { node =>
-									recordResponse(node.name, method, response.status.code, statusDoc, bodyStr,
-										bodyValue, response.headers.contentType)
+									recordResponse(node.name, method,
+										resolvedRequestParams = (
+											resolvedPathParams.iterator
+												.map { case (prop, value) => prop -> (value: Value) } ++
+											resolvedBodyAndQueryParams)
+											// Omits sensitive properties
+											.filterNot { _._1.isSensitive }
+											.groupMapToSeqs { _._1.id } { _._2 },
+										statusCode = response.status.code, responseDoc = statusDoc,
+										responseBodyStr = bodyStr, responseBodyValue = bodyValue,
+										contentType = response.headers.contentType)
 								}
 							}
 						case Failure(error) =>
@@ -813,8 +822,8 @@ class TestContext(apiId: Int, apiName: String, apiRootUrl: String, testsView: Vi
 			writer.println(value.toJson)
 	}
 	
-	private def recordResponse(nodeName: String, method: Method, statusCode: Int,
-	                           responseDoc: Option[DetailedPossibleResponse], responseBodyStr: String,
+	private def recordResponse(nodeName: String, method: Method, resolvedRequestParams: => Map[Int, Iterable[Value]],
+	                           statusCode: Int, responseDoc: Option[DetailedPossibleResponse], responseBodyStr: String,
 	                           responseBodyValue: Value, contentType: Option[ContentType]): Unit =
 		responseDoc match {
 			// Case: Documentation exists => Records the response to the DB
@@ -822,7 +831,8 @@ class TestContext(apiId: Int, apiName: String, apiRootUrl: String, testsView: Vi
 				if (!ValueUtils.valueIsEmpty(responseBodyValue))
 					cPool.logging { implicit c =>
 						implicit val updateId: DocUpdateId = DocUpdateId.latest(apiId)
-						ExamplesDb.storeResponseExample(nodeName, method, doc, responseBodyValue, responseBodyStr,
+						ExamplesDb.storeResponseExample(nodeName, method, doc, resolvedRequestParams,
+							responseBodyValue, responseBodyStr,
 							contentType)
 					}
 			// Case: No documentation => Records a local file containing the received response
