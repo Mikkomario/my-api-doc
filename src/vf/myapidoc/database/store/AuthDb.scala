@@ -5,14 +5,14 @@ import utopia.flow.collection.immutable.Pair
 import utopia.flow.operator.Identity
 import utopia.flow.util.StringExtensions._
 import utopia.vault.database.{Connection, Store}
-import vf.myapidoc.database.access.auth.scope.AccessScopes
-import vf.myapidoc.database.access.auth.token.AccessAuthTokenTypes
-import vf.myapidoc.database.storable.auth.{AuthTokenTypeDbModel, ScopeDbModel}
+import vf.myapidoc.database.access.auth.scope.AccessDocumentedScopes
+import vf.myapidoc.database.access.auth.token.AccessDocumentedAuthTokenTypes
+import vf.myapidoc.database.storable.auth.{DocumentedAuthTokenTypeDbModel, DocumentedScopeDbModel}
 import vf.myapidoc.database.value.DocUpdateId
 import vf.myapidoc.model.enumeration.TokenUseType
 import vf.myapidoc.model.enumeration.TokenUseType.{Basic, Bearer}
-import vf.myapidoc.model.partial.auth.{AuthTokenTypeData, ScopeData}
-import vf.myapidoc.model.stored.auth.AuthTokenType
+import vf.myapidoc.model.partial.auth.{DocumentedAuthTokenTypeData, DocumentedScopeData}
+import vf.myapidoc.model.stored.auth.DocumentedAuthTokenType
 import vf.myapidoc.util.Common._
 
 /**
@@ -32,10 +32,10 @@ object AuthDb
 	 *      1. Entry 2: Standardized token type name
 	 *      1. Entry 3: Token use-type
 	 */
-	private val _storeTokenTypes: Store.GenericStoreFactory[(Pair[String], TokenUseType), AuthTokenTypeData, AuthTokenType, DocUpdateId] =
-		Store(AuthTokenTypeDbModel)
+	private val _storeTokenTypes: Store.GenericStoreFactory[(Pair[String], TokenUseType), DocumentedAuthTokenTypeData, DocumentedAuthTokenType, DocUpdateId] =
+		Store(DocumentedAuthTokenTypeDbModel)
 			.generic { (data: (Pair[String], TokenUseType), update: DocUpdateId) =>
-				AuthTokenTypeData(originalUpdateId = update.value, apiId = update.apiId, name = data._1.first,
+				DocumentedAuthTokenTypeData(originalUpdateId = update.value, apiId = update.apiId, name = data._1.first,
 					nameNoSpaces = data._1.second, useType = data._2)
 			}
 			// May deprecate previous values on use-case and name changes
@@ -47,7 +47,7 @@ object AuthDb
 					val firstReplacing = replacements.head._1
 					implicit val updateId: DocUpdateId =
 						DocUpdateId(firstReplacing.apiId, firstReplacing.originalUpdateId)
-					AccessAuthTokenTypes(replacements.view.map { _._2.id }).deprecate()
+					AccessDocumentedAuthTokenTypes(replacements.view.map { _._2.id }).deprecate()
 			}
 	/**
 	 * Used for storing auth scopes to the DB.
@@ -55,8 +55,8 @@ object AuthDb
 	 *      1. Generic: API ID
 	 *      1. Item: Scope name
 	 */
-	private val _storeScopes = Store(ScopeDbModel).generic { (name: String, update: DocUpdateId) =>
-		ScopeData(update.value, update.apiId, name)
+	private val _storeScopes = Store(DocumentedScopeDbModel).generic { (name: String, update: DocUpdateId) =>
+		DocumentedScopeData(update.value, update.apiId, name)
 	}
 	
 	
@@ -85,7 +85,7 @@ object AuthDb
 			.toSet
 		
 		// Looks up existing token entries
-		val existingTypes = AccessAuthTokenTypes.active
+		val existingTypes = AccessDocumentedAuthTokenTypes.active
 			.forApi(update.apiId).withNameMatchingAnyOf(items.map { _._1.second })
 			.pull
 		
@@ -95,7 +95,7 @@ object AuthDb
 		// Optionally deprecates all existing token types that were not included
 		if (exclusive) {
 			val currentTokenTypeIds = storedTypes.valuesIterator.map { _.id }.toSet
-			AccessAuthTokenTypes(existingTypes.iterator.map { _.id }.toSet -- currentTokenTypeIds).deprecate()
+			AccessDocumentedAuthTokenTypes(existingTypes.iterator.map { _.id }.toSet -- currentTokenTypeIds).deprecate()
 		}
 		
 		// Yields a map that automatically standardizes the input
@@ -119,13 +119,13 @@ object AuthDb
 		val standardized = scopes.iterator.map(standardizeScope).toSet
 		
 		// Stores the scope entries
-		val existingScopes = AccessScopes.active.forApi(update.apiId).withNames(standardized).pull
+		val existingScopes = AccessDocumentedScopes.active.forApi(update.apiId).withNames(standardized).pull
 		val stored = _storeScopes(update).keyMap(standardized, existingScopes)(Identity) { _.name }
 		
 		// Optionally deprecates all existing scopes that were not included
 		if (exclusive) {
 			val currentScopeIds = stored.valuesIterator.map { _.id }.toSet
-			AccessScopes(existingScopes.iterator.map { _.id }.toSet -- currentScopeIds).deprecate()
+			AccessDocumentedScopes(existingScopes.iterator.map { _.id }.toSet -- currentScopeIds).deprecate()
 		}
 		
 		// Yields a map that automatically standardizes the input

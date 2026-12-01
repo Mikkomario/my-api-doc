@@ -11,8 +11,8 @@ import vf.myapidoc.model.factory.api.VersionedDocElementFactoryWrapper
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-trait AuthTokenTypeFactoryWrapper[A <: AuthTokenTypeFactory[A], +Repr] 
-	extends AuthTokenTypeFactory[Repr] with VersionedDocElementFactoryWrapper[A, Repr]
+trait DocumentedAuthTokenTypeFactoryWrapper[A <: DocumentedAuthTokenTypeFactory[A], +Repr]
+	extends DocumentedAuthTokenTypeFactory[Repr] with VersionedDocElementFactoryWrapper[A, Repr]
 {
 	// IMPLEMENTED	--------------------
 	

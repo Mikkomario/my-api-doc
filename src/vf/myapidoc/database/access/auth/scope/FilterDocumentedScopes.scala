@@ -4,21 +4,21 @@ import utopia.flow.generic.casting.ValueConversions._
 import utopia.vault.nosql.view.{NullDeprecatableView, TimelineView}
 import utopia.vault.sql.Condition
 import vf.myapidoc.database.access.api.update.FilterVersionedDocElements
-import vf.myapidoc.database.storable.auth.ScopeDbModel
+import vf.myapidoc.database.storable.auth.DocumentedScopeDbModel
 
 /**
   * Common trait for access points that may be filtered based on scope properties
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-trait FilterScopes[+Repr] extends FilterVersionedDocElements[Repr]
+trait FilterDocumentedScopes[+Repr] extends FilterVersionedDocElements[Repr]
 {
 	// COMPUTED	--------------------
 	
 	/**
 	  * Model that defines scope database properties
 	  */
-	def model = ScopeDbModel
+	def model = DocumentedScopeDbModel
 	
 	
 	// OTHER	--------------------

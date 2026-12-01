@@ -1,10 +1,10 @@
 package vf.myapidoc.database.reader.api
 
 import utopia.vault.nosql.read.linked.CombiningDbRowReader
-import vf.myapidoc.database.reader.auth.AuthTokenTypeDbReader
+import vf.myapidoc.database.reader.auth.DocumentedAuthTokenTypeDbReader
 import vf.myapidoc.model.combined.api.DetailedNodeAuthTypeLink
 import vf.myapidoc.model.stored.api.NodeAuthTypeLink
-import vf.myapidoc.model.stored.auth.AuthTokenType
+import vf.myapidoc.model.stored.auth.DocumentedAuthTokenType
 
 /**
   * Used for reading detailed node auth type links from the database
@@ -12,8 +12,8 @@ import vf.myapidoc.model.stored.auth.AuthTokenType
   * @since 23.10.2026, v0.1
   */
 object DetailedNodeAuthTypeLinkDbReader 
-	extends CombiningDbRowReader[NodeAuthTypeLink, AuthTokenType, 
-		DetailedNodeAuthTypeLink](NodeAuthTypeLinkDbReader, AuthTokenTypeDbReader)
+	extends CombiningDbRowReader[NodeAuthTypeLink, DocumentedAuthTokenType,
+		DetailedNodeAuthTypeLink](NodeAuthTypeLinkDbReader, DocumentedAuthTokenTypeDbReader)
 {
 	// IMPLEMENTED	--------------------
 	
@@ -21,6 +21,6 @@ object DetailedNodeAuthTypeLinkDbReader
 	  * @param link  link to wrap
 	  * @param token token to attach
 	  */
-	override def combine(link: NodeAuthTypeLink, token: AuthTokenType) = DetailedNodeAuthTypeLink(link, token)
+	override def combine(link: NodeAuthTypeLink, token: DocumentedAuthTokenType) = DetailedNodeAuthTypeLink(link, token)
 }
 

@@ -6,12 +6,12 @@ import utopia.flow.generic.casting.ValueConversions._
 import vf.myapidoc.model.factory.api.NodeAuthScopeLinkFactoryWrapper
 import vf.myapidoc.model.partial.api.NodeAuthScopeLinkData
 import vf.myapidoc.model.stored.api.{NodeAuthScopeLink, StoredNodeAuthLinkLike, StoredVersionedDocElementLike}
-import vf.myapidoc.model.stored.auth.Scope
+import vf.myapidoc.model.stored.auth.DocumentedScope
 import vf.myapidoc.model.template.ClientModelConvertible
 
 object DetailedNodeAuthScopeLink
 {
-	def apply(link: NodeAuthScopeLink, scopes: Seq[Scope]): DetailedNodeAuthScopeLink =
+	def apply(link: NodeAuthScopeLink, scopes: Seq[DocumentedScope]): DetailedNodeAuthScopeLink =
 		DetailedNodeAuthScopeLink(link.id, link.data, scopes)
 }
 
@@ -23,7 +23,7 @@ object DetailedNodeAuthScopeLink
  * @author Mikko Hilpinen
  * @since 23.10.2026, v0.1
  */
-case class DetailedNodeAuthScopeLink(id: Int, data: NodeAuthScopeLinkData, scopes: Seq[Scope])
+case class DetailedNodeAuthScopeLink(id: Int, data: NodeAuthScopeLinkData, scopes: Seq[DocumentedScope])
 	extends NodeAuthScopeLink with StoredNodeAuthLinkLike[NodeAuthScopeLinkData, DetailedNodeAuthScopeLink]
 		with NodeAuthScopeLinkFactoryWrapper[NodeAuthScopeLinkData, DetailedNodeAuthScopeLink]
 		with ClientModelConvertible with StoredVersionedDocElementLike[NodeAuthScopeLinkData, DetailedNodeAuthScopeLink]

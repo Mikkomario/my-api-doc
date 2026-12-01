@@ -3,7 +3,7 @@ package vf.myapidoc.database.access.auth.token
 import utopia.flow.generic.casting.ValueConversions._
 import utopia.vault.nosql.targeting.columns.AccessManyColumns
 import vf.myapidoc.database.access.api.update.AccessVersionedDocElementValues
-import vf.myapidoc.database.storable.auth.AuthTokenTypeDbModel
+import vf.myapidoc.database.storable.auth.DocumentedAuthTokenTypeDbModel
 import vf.myapidoc.model.enumeration.TokenUseType
 
 /**
@@ -11,14 +11,14 @@ import vf.myapidoc.model.enumeration.TokenUseType
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-case class AccessAuthTokenTypeValues(access: AccessManyColumns) extends AccessVersionedDocElementValues
+case class AccessDocumentedAuthTokenTypeValues(access: AccessManyColumns) extends AccessVersionedDocElementValues
 {
 	// ATTRIBUTES	--------------------
 	
 	/**
 	  * Interface for accessing auth token type database properties
 	  */
-	override val model = AuthTokenTypeDbModel
+	override val model = DocumentedAuthTokenTypeDbModel
 	
 	/**
 	  * ID of the API where this token type is used.

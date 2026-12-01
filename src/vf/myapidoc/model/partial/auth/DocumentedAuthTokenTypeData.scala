@@ -9,14 +9,14 @@ import utopia.flow.generic.model.template.HasPropertiesLike.HasProperties
 import utopia.flow.generic.model.template.ModelConvertible
 import vf.myapidoc.model.enumeration.TokenUseType
 import vf.myapidoc.model.enumeration.TokenUseType.Bearer
-import vf.myapidoc.model.factory.auth.AuthTokenTypeFactory
+import vf.myapidoc.model.factory.auth.DocumentedAuthTokenTypeFactory
 import vf.myapidoc.model.partial.api.{VersionedDocElementData, VersionedDocElementDataLike}
 import vf.myapidoc.model.template.ClientModelConvertible
 
 import java.time.Instant
 
-object AuthTokenTypeData 
-	extends FromModelFactoryWithSchema[AuthTokenTypeData] with FromModelFactory[AuthTokenTypeData]
+object DocumentedAuthTokenTypeData
+	extends FromModelFactoryWithSchema[DocumentedAuthTokenTypeData] with FromModelFactory[DocumentedAuthTokenTypeData]
 {
 	// ATTRIBUTES	--------------------
 	
@@ -32,7 +32,7 @@ object AuthTokenTypeData
 	// IMPLEMENTED	--------------------
 	
 	override protected def fromValidatedModel(valid: Model) = 
-		AuthTokenTypeData(valid("originalUpdateId").getInt, valid("apiId").getInt, valid("name").getString, 
+		DocumentedAuthTokenTypeData(valid("originalUpdateId").getInt, valid("apiId").getInt, valid("name").getString,
 			valid("nameNoSpaces").getString, valid("removingUpdateId").int, 
 			TokenUseType.fromValue(valid("useType")))
 }
@@ -49,10 +49,10 @@ object AuthTokenTypeData
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-case class AuthTokenTypeData(originalUpdateId: Int, apiId: Int, name: String, nameNoSpaces: String,
-                             removingUpdateId: Option[Int] = None, useType: TokenUseType = Bearer)
-	extends AuthTokenTypeFactory[AuthTokenTypeData] with VersionedDocElementData 
-		with VersionedDocElementDataLike[AuthTokenTypeData] with ModelConvertible with ClientModelConvertible
+case class DocumentedAuthTokenTypeData(originalUpdateId: Int, apiId: Int, name: String, nameNoSpaces: String,
+                                       removingUpdateId: Option[Int] = None, useType: TokenUseType = Bearer)
+	extends DocumentedAuthTokenTypeFactory[DocumentedAuthTokenTypeData] with VersionedDocElementData
+		with VersionedDocElementDataLike[DocumentedAuthTokenTypeData] with ModelConvertible with ClientModelConvertible
 {
 	// IMPLEMENTED	--------------------
 	

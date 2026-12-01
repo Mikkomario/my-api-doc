@@ -10,9 +10,9 @@ import utopia.vault.store.{FromIdFactory, HasId}
 import vf.myapidoc.database.MyApiDocTables
 import vf.myapidoc.database.props.api.VersionedDocElementDbProps
 import vf.myapidoc.database.storable.api.{VersionedDocElementDbModel, VersionedDocElementDbModelFactoryLike, VersionedDocElementDbModelLike}
-import vf.myapidoc.model.factory.auth.ScopeFactory
-import vf.myapidoc.model.partial.auth.ScopeData
-import vf.myapidoc.model.stored.auth.Scope
+import vf.myapidoc.model.factory.auth.DocumentedScopeFactory
+import vf.myapidoc.model.partial.auth.DocumentedScopeData
+import vf.myapidoc.model.stored.auth.DocumentedScope
 
 import java.time.Instant
 
@@ -21,9 +21,9 @@ import java.time.Instant
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-object ScopeDbModel 
-	extends VersionedDocElementDbModelFactoryLike[ScopeDbModel, Scope, ScopeData] 
-		with ScopeFactory[ScopeDbModel] with VersionedDocElementDbProps
+object DocumentedScopeDbModel
+	extends VersionedDocElementDbModelFactoryLike[DocumentedScopeDbModel, DocumentedScope, DocumentedScopeData]
+		with DocumentedScopeFactory[DocumentedScopeDbModel] with VersionedDocElementDbProps
 {
 	// ATTRIBUTES	--------------------
 	
@@ -48,9 +48,9 @@ object ScopeDbModel
 	
 	// IMPLEMENTED	--------------------
 	
-	override def table = MyApiDocTables.scope
+	override def table = MyApiDocTables.documentedScope
 	
-	override def apply(data: ScopeData): ScopeDbModel = 
+	override def apply(data: DocumentedScopeData): DocumentedScopeDbModel =
 		apply(None, Some(data.originalUpdateId), Some(data.apiId), data.name, data.removingUpdateId)
 	
 	override def withApiId(apiId: Int) = apply(apiId = Some(apiId))
@@ -61,7 +61,7 @@ object ScopeDbModel
 	override def withRemovingUpdateId(removingUpdateId: Int) = apply(removingUpdateId = 
 		Some(removingUpdateId))
 	
-	override protected def complete(id: Value, data: ScopeData) = Scope(id.getInt, data)
+	override protected def complete(id: Value, data: DocumentedScopeData) = DocumentedScope(id.getInt, data)
 }
 
 /**
@@ -70,22 +70,22 @@ object ScopeDbModel
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-case class ScopeDbModel(id: Option[Int] = None, originalUpdateId: Option[Int] = None, apiId: Option[Int] = None,
-                        name: String = "", removingUpdateId: Option[Int] = None)
-	extends VersionedDocElementDbModel with VersionedDocElementDbModelLike[ScopeDbModel] with ScopeFactory[ScopeDbModel]
+case class DocumentedScopeDbModel(id: Option[Int] = None, originalUpdateId: Option[Int] = None, apiId: Option[Int] = None,
+                                  name: String = "", removingUpdateId: Option[Int] = None)
+	extends VersionedDocElementDbModel with VersionedDocElementDbModelLike[DocumentedScopeDbModel] with DocumentedScopeFactory[DocumentedScopeDbModel]
 {
 	// ATTRIBUTES	--------------------
 	
 	override lazy val valueProperties: Seq[(String, Value)] = 
-		super[VersionedDocElementDbModelLike].valueProperties ++ Pair(ScopeDbModel.apiId.name -> apiId, 
-			ScopeDbModel.name.name -> name)
+		super[VersionedDocElementDbModelLike].valueProperties ++ Pair(DocumentedScopeDbModel.apiId.name -> apiId,
+			DocumentedScopeDbModel.name.name -> name)
 	
 	
 	// IMPLEMENTED	--------------------
 	
-	override def dbProps = ScopeDbModel
+	override def dbProps = DocumentedScopeDbModel
 	
-	override def table = ScopeDbModel.table
+	override def table = DocumentedScopeDbModel.table
 	
 	/**
 	  * @param id               ID to assign to the new model (default = currently assigned id)

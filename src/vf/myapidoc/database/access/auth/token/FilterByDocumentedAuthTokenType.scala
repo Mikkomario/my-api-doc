@@ -9,8 +9,8 @@ import utopia.vault.nosql.view.{FilterableView, FilterableViewWrapper}
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-case class FilterByAuthTokenType[+A <: FilterableView[A]](wrapped: A) 
-	extends FilterAuthTokenTypes[A] with FilterableViewWrapper[A]
+case class FilterByDocumentedAuthTokenType[+A <: FilterableView[A]](wrapped: A)
+	extends FilterDocumentedAuthTokenTypes[A] with FilterableViewWrapper[A]
 {
 	// IMPLEMENTED	--------------------
 	

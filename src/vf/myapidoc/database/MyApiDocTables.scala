@@ -50,7 +50,7 @@ object MyApiDocTables extends Tables(cPool)
 	  * Table that contains auth token types (Represents some (custom) token type used by the 
 	  * documented API.)
 	  */
-	lazy val authTokenType = apply("auth_token_type")
+	lazy val documentedAuthTokenType = apply("documented_auth_token_type")
 	
 	/**
 	  * Table that contains model schemas (Defines properties in an input or output model / JSON 
@@ -120,7 +120,7 @@ object MyApiDocTables extends Tables(cPool)
 	/**
 	  * Table that contains scopes (Represents an authorization scope in the documented API.)
 	  */
-	lazy val scope = apply("scope")
+	lazy val documentedScope = apply("documented_scope")
 	
 	/**
 	 * Table that contains example property values (Documents a single property value received from

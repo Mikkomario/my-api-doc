@@ -4,21 +4,21 @@ import utopia.flow.generic.casting.ValueConversions._
 import utopia.vault.nosql.view.{NullDeprecatableView, TimelineView}
 import utopia.vault.sql.Condition
 import vf.myapidoc.database.access.api.update.FilterVersionedDocElements
-import vf.myapidoc.database.storable.auth.AuthTokenTypeDbModel
+import vf.myapidoc.database.storable.auth.DocumentedAuthTokenTypeDbModel
 
 /**
   * Common trait for access points that may be filtered based on auth token type properties
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-trait FilterAuthTokenTypes[+Repr] extends FilterVersionedDocElements[Repr]
+trait FilterDocumentedAuthTokenTypes[+Repr] extends FilterVersionedDocElements[Repr]
 {
 	// COMPUTED	--------------------
 	
 	/**
 	  * Model that defines auth token type database properties
 	  */
-	def model = AuthTokenTypeDbModel
+	def model = DocumentedAuthTokenTypeDbModel
 	
 	
 	// OTHER	--------------------

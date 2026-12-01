@@ -369,7 +369,7 @@
     "doc": "Describes an authorization type accepted by an API node.",
     "combo": {
       "name": "DetailedNodeAuthTypeLink",
-      "child": "AuthTokenType",
+      "child": "DocumentedAuthTokenType",
       "is_always_linked": true,
       "parent_alias": "link",
       "child_alias": "token",
@@ -379,7 +379,7 @@
       {
         "name": "authTypeId",
         "parent": "authId",
-        "ref": "auth_token_type",
+        "ref": "documented_auth_token_type",
         "doc": "ID of the authorization type accepted by the linked node."
       }
     ]
@@ -401,7 +401,7 @@
       {
         "parent": "authId",
         "name": "scopeId",
-        "ref": "scope",
+        "ref": "documented_scope",
         "with": "requiringScope",
         "in": "requiringScopes",
         "doc": "ID of the authorization scope required by the linked node."
@@ -420,7 +420,7 @@
         "doc": "ID of the auth-scope link that requires the additional scope"
       },
       {
-        "ref": "scope",
+        "ref": "documented_scope",
         "with": "requiringScope",
         "doc": "ID of the additional authorization scope required by the node."
       }

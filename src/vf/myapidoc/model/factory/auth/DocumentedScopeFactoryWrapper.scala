@@ -9,8 +9,8 @@ import vf.myapidoc.model.factory.api.VersionedDocElementFactoryWrapper
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-trait ScopeFactoryWrapper[A <: ScopeFactory[A], +Repr] 
-	extends ScopeFactory[Repr] with VersionedDocElementFactoryWrapper[A, Repr]
+trait DocumentedScopeFactoryWrapper[A <: DocumentedScopeFactory[A], +Repr]
+	extends DocumentedScopeFactory[Repr] with VersionedDocElementFactoryWrapper[A, Repr]
 {
 	// IMPLEMENTED	--------------------
 	

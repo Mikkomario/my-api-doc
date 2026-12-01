@@ -9,8 +9,8 @@ import utopia.vault.nosql.view.{FilterableView, FilterableViewWrapper}
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-case class FilterByScope[+A <: FilterableView[A]](wrapped: A) 
-	extends FilterScopes[A] with FilterableViewWrapper[A]
+case class FilterByDocumentedScope[+A <: FilterableView[A]](wrapped: A)
+	extends FilterDocumentedScopes[A] with FilterableViewWrapper[A]
 {
 	// IMPLEMENTED	--------------------
 	

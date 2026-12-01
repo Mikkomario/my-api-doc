@@ -5,7 +5,7 @@ import vf.myapidoc.database.access.api.node.auth.AccessNodeAuthTypeLink
 import vf.myapidoc.model.combined.api.DetailedNodeAuthTypeLink
 import vf.myapidoc.model.factory.api.NodeAuthTypeLinkFactoryWrapper
 import vf.myapidoc.model.partial.api.{NodeAuthLinkData, NodeAuthTypeLinkData}
-import vf.myapidoc.model.stored.auth.AuthTokenType
+import vf.myapidoc.model.stored.auth.DocumentedAuthTokenType
 
 object NodeAuthTypeLink extends StandardStoredFactory[NodeAuthTypeLinkData, NodeAuthTypeLink]
 {
@@ -63,5 +63,5 @@ trait NodeAuthTypeLink
 	
 	// OTHER	--------------------
 	
-	def +(tokenType: AuthTokenType) = DetailedNodeAuthTypeLink(this, tokenType)
+	def +(tokenType: DocumentedAuthTokenType) = DetailedNodeAuthTypeLink(this, tokenType)
 }

@@ -1,17 +1,17 @@
 package vf.myapidoc.model.stored.auth
 
 import utopia.vault.store.StandardStoredFactory
-import vf.myapidoc.database.access.auth.scope.AccessScope
-import vf.myapidoc.model.factory.auth.ScopeFactoryWrapper
+import vf.myapidoc.database.access.auth.scope.AccessDocumentedScope
+import vf.myapidoc.model.factory.auth.DocumentedScopeFactoryWrapper
 import vf.myapidoc.model.partial.api.VersionedDocElementData
-import vf.myapidoc.model.partial.auth.ScopeData
+import vf.myapidoc.model.partial.auth.DocumentedScopeData
 import vf.myapidoc.model.stored.api.StoredVersionedDocElementLike
 
-object Scope extends StandardStoredFactory[ScopeData, Scope]
+object DocumentedScope extends StandardStoredFactory[DocumentedScopeData, DocumentedScope]
 {
 	// ATTRIBUTES	--------------------
 	
-	override val dataFactory = ScopeData
+	override val dataFactory = DocumentedScopeData
 }
 
 /**
@@ -22,21 +22,21 @@ object Scope extends StandardStoredFactory[ScopeData, Scope]
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-case class Scope(id: Int, data: ScopeData) 
-	extends ScopeFactoryWrapper[ScopeData, Scope] with VersionedDocElementData
-		with StoredVersionedDocElementLike[ScopeData, Scope]
+case class DocumentedScope(id: Int, data: DocumentedScopeData)
+	extends DocumentedScopeFactoryWrapper[DocumentedScopeData, DocumentedScope] with VersionedDocElementData
+		with StoredVersionedDocElementLike[DocumentedScopeData, DocumentedScope]
 {
 	// COMPUTED	--------------------
 	
 	/**
 	  * An access point to this scope in the database
 	  */
-	def access = AccessScope(id)
+	def access = AccessDocumentedScope(id)
 	
 	
 	// IMPLEMENTED	--------------------
 	
 	override def withId(id: Int) = copy(id = id)
-	override def wrap(data: ScopeData) = copy(data = data)
+	override def wrap(data: DocumentedScopeData) = copy(data = data)
 }
 

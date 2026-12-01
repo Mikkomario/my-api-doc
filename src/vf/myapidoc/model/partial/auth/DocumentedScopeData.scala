@@ -6,12 +6,12 @@ import utopia.flow.generic.factory.FromModelFactoryWithSchema
 import utopia.flow.generic.model.immutable.{Model, ModelDeclaration, PropertyDeclaration}
 import utopia.flow.generic.model.mutable.DataType.{InstantType, IntType, StringType}
 import utopia.flow.generic.model.template.ModelConvertible
-import vf.myapidoc.model.factory.auth.ScopeFactory
+import vf.myapidoc.model.factory.auth.DocumentedScopeFactory
 import vf.myapidoc.model.partial.api.{VersionedDocElementData, VersionedDocElementDataLike}
 
 import java.time.Instant
 
-object ScopeData extends FromModelFactoryWithSchema[ScopeData]
+object DocumentedScopeData extends FromModelFactoryWithSchema[DocumentedScopeData]
 {
 	// ATTRIBUTES	--------------------
 	
@@ -25,7 +25,7 @@ object ScopeData extends FromModelFactoryWithSchema[ScopeData]
 	// IMPLEMENTED	--------------------
 	
 	override protected def fromValidatedModel(valid: Model) = 
-		ScopeData(valid("originalUpdateId").getInt, valid("apiId").getInt, valid("name").getString, 
+		DocumentedScopeData(valid("originalUpdateId").getInt, valid("apiId").getInt, valid("name").getString,
 			valid("removingUpdateId").int)
 }
 
@@ -38,8 +38,8 @@ object ScopeData extends FromModelFactoryWithSchema[ScopeData]
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-case class ScopeData(originalUpdateId: Int, apiId: Int, name: String, removingUpdateId: Option[Int] = None) 
-	extends ScopeFactory[ScopeData] with VersionedDocElementData with VersionedDocElementDataLike[ScopeData]
+case class DocumentedScopeData(originalUpdateId: Int, apiId: Int, name: String, removingUpdateId: Option[Int] = None)
+	extends DocumentedScopeFactory[DocumentedScopeData] with VersionedDocElementData with VersionedDocElementDataLike[DocumentedScopeData]
 {
 	// IMPLEMENTED	--------------------
 	

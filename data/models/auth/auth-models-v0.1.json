@@ -1,6 +1,6 @@
 [
   {
-    "name": "AuthTokenType",
+    "name": "DocumentedAuthTokenType",
     "parent": "VersionedDocElement",
     "access": "token",
     "doc": "Represents some (custom) token type used by the documented API.",
@@ -32,8 +32,9 @@
     ]
   },
   {
-    "name": "Scope",
+    "name": "DocumentedScope",
     "parent": "VersionedDocElement",
+    "access": "scope",
     "doc": "Represents an authorization scope in the documented API.",
     "props": [
       {
@@ -47,6 +48,21 @@
         "index": true,
         "with": "withName",
         "doc": "Name / identifier of this scope."
+      }
+    ]
+  },
+  {
+    "name": "DocAccessRequirement",
+    "access": "doc",
+    "doc": "Specifies an authorization requirement for accessing some part of the API documentation.",
+    "props": [
+      {
+        "name": "restrictedTokenTypeId",
+        "ref": "documented_auth_token_type",
+        "doc": "ID of the token type linked with restricted documentation"
+      },
+      {
+        "ref": ""
       }
     ]
   }

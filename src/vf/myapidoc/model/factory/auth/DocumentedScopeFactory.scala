@@ -10,7 +10,7 @@ import java.time.Instant
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-trait ScopeFactory[+A] extends VersionedDocElementFactory[A]
+trait DocumentedScopeFactory[+A] extends VersionedDocElementFactory[A]
 {
 	// ABSTRACT	--------------------
 	

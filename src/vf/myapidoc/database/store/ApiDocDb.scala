@@ -27,8 +27,8 @@ import vf.myapidoc.database.access.api.params.path.AccessPathParameterSchemaLink
 import vf.myapidoc.database.access.api.params.query.AccessQueryParameterSchemaLinks
 import vf.myapidoc.database.access.api.response.body.AccessResponseBodySchemas
 import vf.myapidoc.database.access.api.response.status.AccessPossibleResponseStatuses
-import vf.myapidoc.database.access.auth.scope.AccessScopes
-import vf.myapidoc.database.access.auth.token.AccessAuthTokenTypes
+import vf.myapidoc.database.access.auth.scope.AccessDocumentedScopes
+import vf.myapidoc.database.access.auth.token.AccessDocumentedAuthTokenTypes
 import vf.myapidoc.database.access.schema.model.AccessModelSchemas
 import vf.myapidoc.database.storable.api._
 import vf.myapidoc.database.value.DocUpdateId
@@ -37,7 +37,7 @@ import vf.myapidoc.model.combined.api._
 import vf.myapidoc.model.combined.schema.CompleteModelSchema
 import vf.myapidoc.model.partial.api._
 import vf.myapidoc.model.stored.api.{Api, ApiNodeMethodImplementation, NodeAuthTypeLink, PossibleResponseStatus}
-import vf.myapidoc.model.stored.auth.{AuthTokenType, Scope}
+import vf.myapidoc.model.stored.auth.{DocumentedAuthTokenType, DocumentedScope}
 import vf.myapidoc.model.stored.schema.ModelSchema
 import vf.myapidoc.util.Common._
 
@@ -73,8 +73,8 @@ object ApiDocDb
 		val apiId = api.id
 		val models = ModelSchemaDb.pullApiModels(apiId)
 		val modelById = models.iterator.map { m => m.id -> m }.toMap
-		val tokenTypeById = AccessAuthTokenTypes.active.forApi(apiId).toMapBy { _.id }
-		val scopeById = AccessScopes.active.forApi(apiId).toMapBy { _.id }
+		val tokenTypeById = AccessDocumentedAuthTokenTypes.active.forApi(apiId).toMapBy { _.id }
+		val scopeById = AccessDocumentedScopes.active.forApi(apiId).toMapBy { _.id }
 		
 		val rawNodeGroups = AccessApiNodeGroups.active.inApi(apiId).pull
 		val rawNodesPerGroup = AccessApiNodes.active.whereActiveGroups.inApi(apiId).pullAndGroupBy { _.groupId }
@@ -194,9 +194,9 @@ object ApiDocDb
 			// Case: Inserting a new API version
 			case None =>
 				// Stores all referenced token types & auth scopes (WET WET)
-				implicit val tokenTypes: MapAccess[String, StoreResult[AuthTokenType]] = AuthDb.storeApiTokenTypes(
+				implicit val tokenTypes: MapAccess[String, StoreResult[DocumentedAuthTokenType]] = AuthDb.storeApiTokenTypes(
 					nodeGroups.iterator.flatMap { _.tokenTypeNamesIterator }.toSet)
-				implicit val scopes: MapAccess[String, StoreResult[Scope]] = AuthDb.storeApiScopes(
+				implicit val scopes: MapAccess[String, StoreResult[DocumentedScope]] = AuthDb.storeApiScopes(
 					nodeGroups.iterator.flatMap { _.scopeNamesIterator }.toSet)
 				
 				// Inserts the API node groups
@@ -268,9 +268,9 @@ object ApiDocDb
 		val modelNameToId = namedModels.iterator.map { model => standardizeRef(model.name) -> model.id }.toMap
 		
 		// Stores all referenced token types & auth scopes
-		implicit val tokenTypes: MapAccess[String, StoreResult[AuthTokenType]] = AuthDb.storeApiTokenTypes(
+		implicit val tokenTypes: MapAccess[String, StoreResult[DocumentedAuthTokenType]] = AuthDb.storeApiTokenTypes(
 			nodeGroups.iterator.flatMap { _.tokenTypeNamesIterator }.toSet)
-		implicit val scopes: MapAccess[String, StoreResult[Scope]] = AuthDb.storeApiScopes(
+		implicit val scopes: MapAccess[String, StoreResult[DocumentedScope]] = AuthDb.storeApiScopes(
 			nodeGroups.iterator.flatMap { _.scopeNamesIterator }.toSet)
 		
 		val nodesByGroup = updateExclusiveMatches(existing.nodeGroups, nodeGroups) {
@@ -342,8 +342,8 @@ object ApiDocDb
 	
 	private def updateNode(existing: DetailedApiNode, node: NewApiNode, modelNameToId: Map[String, Int])
 	                      (implicit connection: Connection, updateId: DocUpdateId,
-	                       tokenTypes: MapAccess[String, StoreResult[AuthTokenType]],
-	                       scopes: MapAccess[String, StoreResult[Scope]]) =
+	                       tokenTypes: MapAccess[String, StoreResult[DocumentedAuthTokenType]],
+	                       scopes: MapAccess[String, StoreResult[DocumentedScope]]) =
 	{
 		// Updates the name and description, if necessary
 		if (existing.name != node.name)
@@ -387,8 +387,8 @@ object ApiDocDb
 	private def insertNode(groupId: Int, node: NewApiNode, modelNameToId: Map[String, Int],
 	                       nodeNameToId: mutable.Map[String, Int])
 	                      (implicit connection: Connection, updateId: DocUpdateId,
-	                       tokenTypes: MapAccess[String, StoreResult[AuthTokenType]],
-	                       scopes: MapAccess[String, StoreResult[Scope]]) =
+	                       tokenTypes: MapAccess[String, StoreResult[DocumentedAuthTokenType]],
+	                       scopes: MapAccess[String, StoreResult[DocumentedScope]]) =
 	{
 		// Inserts the API node entry
 		val stored = ApiNodeDbModel.insert(ApiNodeData(updateId.connectedValue, groupId, node.name,
@@ -459,7 +459,7 @@ object ApiDocDb
 	private def updateTokenTypeLinks(nodeId: Int, existingTokenLinks: Iterable[NodeAuthTypeLink],
 	                                 tokenTypes: Iterable[(Option[Method], String, String)])
 	                                (implicit connection: Connection, updateId: DocUpdateId,
-	                                 storedTypes: MapAccess[String, StoreResult[AuthTokenType]]): Unit =
+	                                 storedTypes: MapAccess[String, StoreResult[DocumentedAuthTokenType]]): Unit =
 	{
 		// Matches by targeted method & token type ID
 		updateExclusiveMatches(
@@ -489,7 +489,7 @@ object ApiDocDb
 	}
 	private def insertTokenTypeLinks(nodeId: Int, tokenTypes: Iterable[(Option[Method], String, String)])
 	                                (implicit connection: Connection, updateId: DocUpdateId,
-	                                 storedTypes: MapAccess[String, StoreResult[AuthTokenType]]) =
+	                                 storedTypes: MapAccess[String, StoreResult[DocumentedAuthTokenType]]) =
 		NodeAuthTypeLinkDbModel.insert(tokenTypes.view
 			.map { case (method, name, description) =>
 				NodeAuthTypeLinkData(updateId.connectedValue, nodeId, storedTypes(name).id, method = method,
@@ -500,7 +500,7 @@ object ApiDocDb
 	private def updateScopeLinks(nodeId: Int, existingScopeLinks: Iterable[DetailedNodeAuthScopeLink],
 	                             scopeLinks: IterableOnce[(Option[Method], Seq[String], String)])
 	                            (implicit connection: Connection, updateId: DocUpdateId,
-	                             storedScopes: MapAccess[String, StoreResult[Scope]]): Unit =
+	                             storedScopes: MapAccess[String, StoreResult[DocumentedScope]]): Unit =
 	{
 		// Matches scope links by three parameters:
 		//      1. Targeted method
@@ -533,7 +533,7 @@ object ApiDocDb
 	}
 	private def insertScopeLinks(nodeId: Int, scopes: Seq[(Option[Method], Seq[String], String)])
 	                            (implicit connection: Connection, updateId: DocUpdateId,
-	                             storedScopes: MapAccess[String, StoreResult[Scope]]) =
+	                             storedScopes: MapAccess[String, StoreResult[DocumentedScope]]) =
 	{
 		// Stores the scope links and prepares the additional requirements
 		val storedLinks = NodeAuthScopeLinkDbModel.insertFrom(scopes) { case (method, scopes, description) =>

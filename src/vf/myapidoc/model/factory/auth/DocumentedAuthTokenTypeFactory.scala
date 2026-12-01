@@ -12,7 +12,7 @@ import java.time.Instant
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-trait AuthTokenTypeFactory[+A] extends VersionedDocElementFactory[A]
+trait DocumentedAuthTokenTypeFactory[+A] extends VersionedDocElementFactory[A]
 {
 	// ABSTRACT	--------------------
 	

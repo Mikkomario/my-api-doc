@@ -10,9 +10,9 @@ import vf.myapidoc.database.MyApiDocTables
 import vf.myapidoc.database.props.api.VersionedDocElementDbProps
 import vf.myapidoc.database.storable.api.{VersionedDocElementDbModel, VersionedDocElementDbModelFactoryLike, VersionedDocElementDbModelLike}
 import vf.myapidoc.model.enumeration.TokenUseType
-import vf.myapidoc.model.factory.auth.AuthTokenTypeFactory
-import vf.myapidoc.model.partial.auth.AuthTokenTypeData
-import vf.myapidoc.model.stored.auth.AuthTokenType
+import vf.myapidoc.model.factory.auth.DocumentedAuthTokenTypeFactory
+import vf.myapidoc.model.partial.auth.DocumentedAuthTokenTypeData
+import vf.myapidoc.model.stored.auth.DocumentedAuthTokenType
 
 import java.time.Instant
 
@@ -22,9 +22,9 @@ import java.time.Instant
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-object AuthTokenTypeDbModel 
-	extends VersionedDocElementDbModelFactoryLike[AuthTokenTypeDbModel, AuthTokenType, AuthTokenTypeData] 
-		with AuthTokenTypeFactory[AuthTokenTypeDbModel] with VersionedDocElementDbProps
+object DocumentedAuthTokenTypeDbModel
+	extends VersionedDocElementDbModelFactoryLike[DocumentedAuthTokenTypeDbModel, DocumentedAuthTokenType, DocumentedAuthTokenTypeData]
+		with DocumentedAuthTokenTypeFactory[DocumentedAuthTokenTypeDbModel] with VersionedDocElementDbProps
 {
 	// ATTRIBUTES	--------------------
 	
@@ -57,9 +57,9 @@ object AuthTokenTypeDbModel
 	
 	// IMPLEMENTED	--------------------
 	
-	override def table = MyApiDocTables.authTokenType
+	override def table = MyApiDocTables.documentedAuthTokenType
 	
-	override def apply(data: AuthTokenTypeData): AuthTokenTypeDbModel = 
+	override def apply(data: DocumentedAuthTokenTypeData): DocumentedAuthTokenTypeDbModel =
 		apply(None, Some(data.originalUpdateId), Some(data.apiId), data.name, data.nameNoSpaces, 
 			data.removingUpdateId, Some(data.useType))
 	
@@ -71,7 +71,7 @@ object AuthTokenTypeDbModel
 	override def withRemovingUpdateId(removingUpdateId: Int) = apply(removingUpdateId = Some(removingUpdateId))
 	override def withUseType(useType: TokenUseType) = apply(useType = Some(useType))
 	
-	override protected def complete(id: Value, data: AuthTokenTypeData) = AuthTokenType(id.getInt, data)
+	override protected def complete(id: Value, data: DocumentedAuthTokenTypeData) = DocumentedAuthTokenType(id.getInt, data)
 }
 
 /**
@@ -80,25 +80,25 @@ object AuthTokenTypeDbModel
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-case class AuthTokenTypeDbModel(id: Option[Int] = None, originalUpdateId: Option[Int] = None,
-                                apiId: Option[Int] = None, name: String = "", nameNoSpaces: String = "",
-                                removingUpdateId: Option[Int] = None, useType: Option[TokenUseType] = None)
-	extends VersionedDocElementDbModel with VersionedDocElementDbModelLike[AuthTokenTypeDbModel] 
-		with AuthTokenTypeFactory[AuthTokenTypeDbModel]
+case class DocumentedAuthTokenTypeDbModel(id: Option[Int] = None, originalUpdateId: Option[Int] = None,
+                                          apiId: Option[Int] = None, name: String = "", nameNoSpaces: String = "",
+                                          removingUpdateId: Option[Int] = None, useType: Option[TokenUseType] = None)
+	extends VersionedDocElementDbModel with VersionedDocElementDbModelLike[DocumentedAuthTokenTypeDbModel]
+		with DocumentedAuthTokenTypeFactory[DocumentedAuthTokenTypeDbModel]
 {
 	// ATTRIBUTES	--------------------
 	
 	override lazy val valueProperties: Seq[(String, Value)] = 
-		super[VersionedDocElementDbModelLike].valueProperties ++ Vector(AuthTokenTypeDbModel.apiId.name -> apiId, 
-			AuthTokenTypeDbModel.name.name -> name, AuthTokenTypeDbModel.nameNoSpaces.name -> nameNoSpaces, 
-			AuthTokenTypeDbModel.useType.name -> useType.map[Value] { e => e.id }.getOrElse(Value.empty))
+		super[VersionedDocElementDbModelLike].valueProperties ++ Vector(DocumentedAuthTokenTypeDbModel.apiId.name -> apiId,
+			DocumentedAuthTokenTypeDbModel.name.name -> name, DocumentedAuthTokenTypeDbModel.nameNoSpaces.name -> nameNoSpaces,
+			DocumentedAuthTokenTypeDbModel.useType.name -> useType.map[Value] { e => e.id }.getOrElse(Value.empty))
 	
 	
 	// IMPLEMENTED	--------------------
 	
-	override def dbProps = AuthTokenTypeDbModel
+	override def dbProps = DocumentedAuthTokenTypeDbModel
 	
-	override def table = AuthTokenTypeDbModel.table
+	override def table = DocumentedAuthTokenTypeDbModel.table
 	
 	/**
 	  * @param id               ID to assign to the new model (default = currently assigned id)
