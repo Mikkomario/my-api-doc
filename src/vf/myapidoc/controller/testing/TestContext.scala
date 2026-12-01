@@ -361,7 +361,6 @@ class TestContext(apiId: Int, apiName: String, apiRootUrl: String, testsView: Vi
 	 */
 	def request(method: Method, pathOrNode: Either[String, DetailedApiNode], line: Int) = {
 		// Resolves the path parameters. Fails if all parameters can't be resolved.
-		// TODO: Document these parameters
 		val (path, resolvedPathParams) = resolvePath(pathOrNode, line)
 		// May include a request body from the current state
 		val (body, queryParams, resolvedBodyAndQueryParams) = resolveRequestParams(pathOrNode, method, line)
@@ -412,41 +411,44 @@ class TestContext(apiId: Int, apiName: String, apiRootUrl: String, testsView: Vi
 								}
 								_lastResponseBody = bodyValue
 								
-								// Checks whether the expected response has been documented
-								// Logs if not
-								val statusDoc = pathOrNode.toOption.flatMap { node =>
-									node.get(method) match {
-										case Some(impl) =>
-											val result = impl.responseWithStatus(response.status)
-											if (result.isEmpty)
-												altScribe.in("undocumented.response.status").info
+								// Won't document very large responses
+								if (bodyStr.length <= 10240) {
+									// Checks whether the expected response has been documented
+									// Logs if not
+									val statusDoc = pathOrNode.toOption.flatMap { node =>
+										node.get(method) match {
+											case Some(impl) =>
+												val result = impl.responseWithStatus(response.status)
+												if (result.isEmpty)
+													altScribe.in("undocumented.response.status").info
+														.variant(Model.from("apiId" -> apiId, "node" -> node.name,
+															"method" -> method.name, "status" -> response.status.code))
+														.apply("Received a response status not found from the documentation")
+												result
+											case None =>
+												altScribe.in("undocumented.response").info
 													.variant(Model.from("apiId" -> apiId, "node" -> node.name,
-														"method" -> method.name, "status" -> response.status.code))
-													.apply("Received a response status not found from the documentation")
-											result
-										case None =>
-											altScribe.in("undocumented.response").info
-												.variant(Model.from("apiId" -> apiId, "node" -> node.name,
-													"method" -> method.name))
-												.apply("Received a response for an undocumented method implementation")
-											None
+														"method" -> method.name))
+													.apply("Received a response for an undocumented method implementation")
+												None
+										}
 									}
-								}
-								
-								logBody(bodyValue, sensitivePropNames = statusDoc.iterator
-									.flatMap { _.sensitivePropertyNamesIterator.map { _.toLowerCase } })
-								pathOrNode.toOption.foreach { node =>
-									recordResponse(node.name, method,
-										resolvedRequestParams = (
-											resolvedPathParams.iterator
-												.map { case (prop, value) => prop -> (value: Value) } ++
-											resolvedBodyAndQueryParams)
-											// Omits sensitive properties
-											.filterNot { _._1.isSensitive }
-											.groupMapToSeqs { _._1.id } { _._2 },
-										statusCode = response.status.code, responseDoc = statusDoc,
-										responseBodyStr = bodyStr, responseBodyValue = bodyValue,
-										contentType = response.headers.contentType)
+									
+									logBody(bodyValue, sensitivePropNames = statusDoc.iterator
+										.flatMap { _.sensitivePropertyNamesIterator.map { _.toLowerCase } })
+									pathOrNode.toOption.foreach { node =>
+										recordResponse(node.name, method,
+											resolvedRequestParams = (
+												resolvedPathParams.iterator
+													.map { case (prop, value) => prop -> (value: Value) } ++
+													resolvedBodyAndQueryParams)
+												// Omits sensitive properties
+												.filterNot { _._1.isSensitive }
+												.groupMapToSeqs { _._1.id } { _._2 },
+											statusCode = response.status.code, responseDoc = statusDoc,
+											responseBodyStr = bodyStr, responseBodyValue = bodyValue,
+											contentType = response.headers.contentType)
+									}
 								}
 							}
 						case Failure(error) =>
