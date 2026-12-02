@@ -6,7 +6,7 @@ import utopia.vault.nosql.targeting.one.TargetingOne
 import vf.myapidoc.database.MyApiDocTables
 import vf.myapidoc.database.access.api.node.group.FilterByApiNodeGroup
 import vf.myapidoc.database.reader.api.AdditionalNodeAuthScopeRequirementDbReader
-import vf.myapidoc.database.storable.api.{ApiNodeDbModel, ApiNodeGroupDbModel, NodeAuthScopeLinkDbModel}
+import vf.myapidoc.database.storable.api.{DocumentedApiNodeDbModel, ApiNodeGroupDbModel, NodeAuthScopeLinkDbModel}
 import vf.myapidoc.model.stored.api.AdditionalNodeAuthScopeRequirement
 
 object AccessAdditionalNodeAuthScopeRequirements 
@@ -43,7 +43,7 @@ abstract class AccessAdditionalNodeAuthScopeRequirements[A, +Repr <: TargetingMa
 	lazy val whereScopeLinks = FilterByNodeAuthScopeLink(joinScopeLinks)
 	
 	lazy val joinActiveScopeLinks = join(NodeAuthScopeLinkDbModel.toActiveJoin)
-	lazy val joinActiveNodes = joinActiveScopeLinks.join(ApiNodeDbModel.toActiveJoin)
+	lazy val joinActiveNodes = joinActiveScopeLinks.join(DocumentedApiNodeDbModel.toActiveJoin)
 	
 	lazy val joinActiveNodeGroups = joinActiveNodes.join(ApiNodeGroupDbModel.toActiveJoin)
 	lazy val whereActiveNodeGroups = FilterByApiNodeGroup(joinActiveNodeGroups)

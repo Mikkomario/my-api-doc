@@ -5,7 +5,7 @@ import utopia.vault.model.immutable.Column
 import utopia.vault.nosql.template.IntIndexFilterable
 import utopia.vault.sql.Condition
 import vf.myapidoc.database.access.api.update.FilterVersionedDocElements
-import vf.myapidoc.database.storable.api.ApiNodeDbModel
+import vf.myapidoc.database.storable.api.DocumentedApiNodeDbModel
 import vf.myapidoc.util.Common.standardizeRef
 
 /**
@@ -13,14 +13,14 @@ import vf.myapidoc.util.Common.standardizeRef
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-trait FilterApiNodes[+Repr] extends FilterVersionedDocElements[Repr] with IntIndexFilterable[Repr]
+trait FilterDocumentedApiNodes[+Repr] extends FilterVersionedDocElements[Repr] with IntIndexFilterable[Repr]
 {
 	// COMPUTED	--------------------
 	
 	/**
 	  * Model that defines api node database properties
 	  */
-	def model = ApiNodeDbModel
+	def model = DocumentedApiNodeDbModel
 	
 	/**
 	 * @return Access to root level nodes (i.e. to nodes without parent nodes)

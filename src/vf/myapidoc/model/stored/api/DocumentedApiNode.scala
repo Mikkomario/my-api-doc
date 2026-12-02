@@ -1,15 +1,15 @@
 package vf.myapidoc.model.stored.api
 
 import utopia.vault.store.StandardStoredFactory
-import vf.myapidoc.database.access.api.node.AccessApiNode
-import vf.myapidoc.model.factory.api.ApiNodeFactoryWrapper
-import vf.myapidoc.model.partial.api.{ApiNodeData, VersionedDocElementData}
+import vf.myapidoc.database.access.api.node.AccessDocumentedApiNode
+import vf.myapidoc.model.factory.api.DocumentedApiNodeFactoryWrapper
+import vf.myapidoc.model.partial.api.{DocumentedApiNodeData, VersionedDocElementData}
 
-object ApiNode extends StandardStoredFactory[ApiNodeData, ApiNode]
+object DocumentedApiNode extends StandardStoredFactory[DocumentedApiNodeData, DocumentedApiNode]
 {
 	// ATTRIBUTES	--------------------
 	
-	override val dataFactory = ApiNodeData
+	override val dataFactory = DocumentedApiNodeData
 	
 	
 	// OTHER	--------------------
@@ -20,7 +20,7 @@ object ApiNode extends StandardStoredFactory[ApiNodeData, ApiNode]
 	  * @param data Wrapped api node data
 	  * @return api node with the specified id and wrapped data
 	  */
-	def apply(id: Int, data: ApiNodeData): ApiNode = _ApiNode(id, data)
+	def apply(id: Int, data: DocumentedApiNodeData): DocumentedApiNode = _DocumentedApiNode(id, data)
 	
 	
 	// NESTED	--------------------
@@ -32,12 +32,12 @@ object ApiNode extends StandardStoredFactory[ApiNodeData, ApiNode]
 	  * @author Mikko Hilpinen
 	  * @since 15.10.2026
 	  */
-	private case class _ApiNode(id: Int, data: ApiNodeData) extends ApiNode
+	private case class _DocumentedApiNode(id: Int, data: DocumentedApiNodeData) extends DocumentedApiNode
 	{
 		// IMPLEMENTED	--------------------
 		
 		override def withId(id: Int) = copy(id = id)
-		override def wrap(data: ApiNodeData) = copy(data = data)
+		override def wrap(data: DocumentedApiNodeData) = copy(data = data)
 	}
 }
 
@@ -47,15 +47,15 @@ object ApiNode extends StandardStoredFactory[ApiNodeData, ApiNode]
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-trait ApiNode 
-	extends ApiNodeFactoryWrapper[ApiNodeData, ApiNode] with VersionedDocElementData 
-		with StoredVersionedDocElementLike[ApiNodeData, ApiNode]
+trait DocumentedApiNode
+	extends DocumentedApiNodeFactoryWrapper[DocumentedApiNodeData, DocumentedApiNode] with VersionedDocElementData
+		with StoredVersionedDocElementLike[DocumentedApiNodeData, DocumentedApiNode]
 {
 	// COMPUTED	--------------------
 	
 	/**
 	  * An access point to this api node in the database
 	  */
-	def access = AccessApiNode(id)
+	def access = AccessDocumentedApiNode(id)
 }
 

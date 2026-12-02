@@ -8,9 +8,9 @@ import utopia.flow.generic.model.immutable.{Model, Value}
 import utopia.flow.util.NotEmpty
 import utopia.flow.util.StringExtensions._
 import vf.myapidoc.model.combined.schema.DetailedPropertySchema
-import vf.myapidoc.model.factory.api.ApiNodeFactoryWrapper
-import vf.myapidoc.model.partial.api.ApiNodeData
-import vf.myapidoc.model.stored.api.{ApiNode, StoredVersionedDocElementLike}
+import vf.myapidoc.model.factory.api.DocumentedApiNodeFactoryWrapper
+import vf.myapidoc.model.partial.api.DocumentedApiNodeData
+import vf.myapidoc.model.stored.api.{DocumentedApiNode, StoredVersionedDocElementLike}
 import vf.myapidoc.model.template.ClientModelConvertible
 
 /**
@@ -25,12 +25,12 @@ import vf.myapidoc.model.template.ClientModelConvertible
  * @author Mikko Hilpinen
  * @since 23.10.2026, v0.1
  */
-case class DetailedApiNode(id: Int, data: ApiNodeData, relativePaths: Seq[DetailedApiNodePath],
+case class DetailedApiNode(id: Int, data: DocumentedApiNodeData, relativePaths: Seq[DetailedApiNodePath],
                            implementations: Seq[DetailedApiNodeMethodImplementation],
                            definedTokenTypes: Seq[DetailedNodeAuthTypeLink],
                            definedScopes: Seq[DetailedNodeAuthScopeLink], parents: Seq[DetailedApiNode])
-	extends ApiNode with ApiNodeFactoryWrapper[ApiNodeData, DetailedApiNode] with ClientModelConvertible
-		with StoredVersionedDocElementLike[ApiNodeData, DetailedApiNode]
+	extends DocumentedApiNode with DocumentedApiNodeFactoryWrapper[DocumentedApiNodeData, DetailedApiNode] with ClientModelConvertible
+		with StoredVersionedDocElementLike[DocumentedApiNodeData, DetailedApiNode]
 {
 	// ATTRIBUTES   -----------------------
 	
@@ -191,7 +191,7 @@ case class DetailedApiNode(id: Int, data: ApiNodeData, relativePaths: Seq[Detail
 		))
 		.withoutEmptyValues
 	
-	override def wrap(factory: ApiNodeData): DetailedApiNode = copy(data = factory)
+	override def wrap(factory: DocumentedApiNodeData): DetailedApiNode = copy(data = factory)
 	override def withId(id: Int) = copy(id = id)
 	
 	

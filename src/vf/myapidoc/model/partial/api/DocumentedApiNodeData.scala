@@ -6,11 +6,11 @@ import utopia.flow.generic.factory.FromModelFactoryWithSchema
 import utopia.flow.generic.model.immutable.{Model, ModelDeclaration, PropertyDeclaration}
 import utopia.flow.generic.model.mutable.DataType.{InstantType, IntType, StringType}
 import utopia.flow.generic.model.template.ModelConvertible
-import vf.myapidoc.model.factory.api.ApiNodeFactory
+import vf.myapidoc.model.factory.api.DocumentedApiNodeFactory
 
 import java.time.Instant
 
-object ApiNodeData extends FromModelFactoryWithSchema[ApiNodeData]
+object DocumentedApiNodeData extends FromModelFactoryWithSchema[DocumentedApiNodeData]
 {
 	// ATTRIBUTES	--------------------
 	
@@ -27,7 +27,7 @@ object ApiNodeData extends FromModelFactoryWithSchema[ApiNodeData]
 	// IMPLEMENTED	--------------------
 	
 	override protected def fromValidatedModel(valid: Model) = 
-		ApiNodeData(valid("originalUpdateId").getInt, valid("groupId").getInt, valid("name").getString, 
+		DocumentedApiNodeData(valid("originalUpdateId").getInt, valid("groupId").getInt, valid("name").getString,
 			valid("nameNoSpaces").getString, valid("removingUpdateId").int, valid("parentId").int,
 			valid("description").getString)
 }
@@ -47,9 +47,9 @@ object ApiNodeData extends FromModelFactoryWithSchema[ApiNodeData]
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-case class ApiNodeData(originalUpdateId: Int, groupId: Int, name: String, nameNoSpaces: String,
-                       removingUpdateId: Option[Int] = None, parentId: Option[Int] = None, description: String = "")
-	extends ApiNodeFactory[ApiNodeData] with VersionedDocElementData with VersionedDocElementDataLike[ApiNodeData]
+case class DocumentedApiNodeData(originalUpdateId: Int, groupId: Int, name: String, nameNoSpaces: String,
+                                 removingUpdateId: Option[Int] = None, parentId: Option[Int] = None, description: String = "")
+	extends DocumentedApiNodeFactory[DocumentedApiNodeData] with VersionedDocElementData with VersionedDocElementDataLike[DocumentedApiNodeData]
 {
 	// COMPUTED	--------------------
 	

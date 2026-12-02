@@ -8,8 +8,8 @@ import utopia.nexus.model.response.RequestResult
 import utopia.vault.database.Connection
 import vf.myapidoc.controller.api.path.ApiNodeTarget.ApiFromNodeTarget
 import vf.myapidoc.database.access.api.node.group.AccessApiNodeGroup
-import vf.myapidoc.database.access.api.node.{AccessApiNode, AccessApiNodes}
-import vf.myapidoc.model.stored.api.ApiNode
+import vf.myapidoc.database.access.api.node.{AccessDocumentedApiNode, AccessDocumentedApiNodes}
+import vf.myapidoc.model.stored.api.DocumentedApiNode
 import vf.myapidoc.util.Common.standardizeRef
 
 object ApiNodeTarget
@@ -22,7 +22,7 @@ object ApiNodeTarget
 	
 	// NESTED   -------------------------------
 	
-	private class ApiFromNodeTarget(node: PathTarget[ApiNode]) extends PathTarget[Int]
+	private class ApiFromNodeTarget(node: PathTarget[DocumentedApiNode]) extends PathTarget[Int]
 	{
 		// Pulls the API ID from the node's own reference
 		override protected def _resolve(validate: Boolean)(implicit connection: Connection): Either[RequestResult, Int] =
@@ -39,7 +39,7 @@ object ApiNodeTarget
  * @author Mikko Hilpinen
  * @since 01.12.2026, v0.2
  */
-class ApiNodeTarget(nameOrId: Either[(ApiTarget, String), Int]) extends PathTarget[ApiNode]
+class ApiNodeTarget(nameOrId: Either[(ApiTarget, String), Int]) extends PathTarget[DocumentedApiNode]
 {
 	// ATTRIBUTES  ----------------------------
 	
@@ -59,16 +59,16 @@ class ApiNodeTarget(nameOrId: Either[(ApiTarget, String), Int]) extends PathTarg
 		case Right(id) => id.toString
 	}
 	
-	override protected def _resolve(validate: Boolean)(implicit connection: Connection): Either[RequestResult, ApiNode] =
+	override protected def _resolve(validate: Boolean)(implicit connection: Connection): Either[RequestResult, DocumentedApiNode] =
 		nameOrId match {
 			// Case: Target defined as a node ID => Pulls node data
 			case Right(nodeId) =>
-				AccessApiNode(nodeId).pull.toRight { RequestResult(NotFound, s"Invalid API node ID $nodeId") }
+				AccessDocumentedApiNode(nodeId).pull.toRight { RequestResult(NotFound, s"Invalid API node ID $nodeId") }
 				
 			// Case: Target defined as a node name => Looks for matching nodes
 			case Left((api, name)) =>
 				api.resolve().divergeMapRight { apiId =>
-					AccessApiNodes.active.whereActiveGroups.inApi(apiId).withNameContaining(name).pull.oneOrMany match {
+					AccessDocumentedApiNodes.active.whereActiveGroups.inApi(apiId).withNameContaining(name).pull.oneOrMany match {
 						// Case: Unique match => Returns the node
 						case Left(only) => Right(only)
 						// Case: Multiple matches => Checks for a full match, fails if still ambiguous

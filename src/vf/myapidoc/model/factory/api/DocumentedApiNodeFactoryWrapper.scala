@@ -7,8 +7,8 @@ package vf.myapidoc.model.factory.api
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-trait ApiNodeFactoryWrapper[A <: ApiNodeFactory[A], +Repr] 
-	extends ApiNodeFactory[Repr] with VersionedDocElementFactoryWrapper[A, Repr]
+trait DocumentedApiNodeFactoryWrapper[A <: DocumentedApiNodeFactory[A], +Repr]
+	extends DocumentedApiNodeFactory[Repr] with VersionedDocElementFactoryWrapper[A, Repr]
 {
 	// IMPLEMENTED	--------------------
 	

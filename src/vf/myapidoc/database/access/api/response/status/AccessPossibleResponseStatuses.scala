@@ -5,7 +5,7 @@ import utopia.vault.nosql.targeting.many._
 import utopia.vault.nosql.targeting.one.TargetingOne
 import vf.myapidoc.database.access.api.node.group.FilterByApiNodeGroup
 import vf.myapidoc.database.reader.api.PossibleResponseStatusDbReader
-import vf.myapidoc.database.storable.api.{ApiNodeDbModel, ApiNodeGroupDbModel, ApiNodeMethodImplementationDbModel, PossibleResponseStatusDbModel}
+import vf.myapidoc.database.storable.api.{DocumentedApiNodeDbModel, ApiNodeGroupDbModel, ApiNodeMethodImplementationDbModel, PossibleResponseStatusDbModel}
 import vf.myapidoc.model.stored.api.PossibleResponseStatus
 
 object AccessPossibleResponseStatuses 
@@ -39,7 +39,7 @@ abstract class AccessPossibleResponseStatuses[A, +Repr <: TargetingManyLike[_, R
 	override lazy val values = AccessPossibleResponseStatusValues(wrapped)
 	
 	lazy val joinActiveMethodImplementations = join(ApiNodeMethodImplementationDbModel.toActiveJoin)
-	lazy val joinActiveNodes = joinActiveMethodImplementations.join(ApiNodeDbModel.toActiveJoin)
+	lazy val joinActiveNodes = joinActiveMethodImplementations.join(DocumentedApiNodeDbModel.toActiveJoin)
 	
 	lazy val joinActiveNodeGroups = joinActiveNodes.join(ApiNodeGroupDbModel.toActiveJoin)
 	lazy val whereActiveNodeGroups = FilterByApiNodeGroup(joinActiveNodeGroups)

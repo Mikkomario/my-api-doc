@@ -4,21 +4,21 @@ import utopia.flow.generic.casting.ValueConversions._
 import utopia.vault.nosql.targeting.columns.AccessColumns.AccessColumn
 import utopia.vault.nosql.targeting.columns.AccessValue
 import vf.myapidoc.database.access.api.update.AccessVersionedDocElementValue
-import vf.myapidoc.database.storable.api.ApiNodeDbModel
+import vf.myapidoc.database.storable.api.DocumentedApiNodeDbModel
 
 /**
   * Used for accessing individual api node values from the DB
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-case class AccessApiNodeValue(access: AccessColumn) extends AccessVersionedDocElementValue
+case class AccessDocumentedApiNodeValue(access: AccessColumn) extends AccessVersionedDocElementValue
 {
 	// ATTRIBUTES	--------------------
 	
 	/**
 	  * Interface for accessing api node database properties
 	  */
-	override val model = ApiNodeDbModel
+	override val model = DocumentedApiNodeDbModel
 	
 	/**
 	  * ID of the node group this node belongs to

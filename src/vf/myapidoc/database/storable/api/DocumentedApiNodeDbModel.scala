@@ -5,18 +5,18 @@ import utopia.flow.generic.model.immutable.Value
 import utopia.vault.model.immutable.DbPropertyDeclaration
 import vf.myapidoc.database.MyApiDocTables
 import vf.myapidoc.database.props.api.VersionedDocElementDbProps
-import vf.myapidoc.model.factory.api.ApiNodeFactory
-import vf.myapidoc.model.partial.api.ApiNodeData
-import vf.myapidoc.model.stored.api.ApiNode
+import vf.myapidoc.model.factory.api.DocumentedApiNodeFactory
+import vf.myapidoc.model.partial.api.DocumentedApiNodeData
+import vf.myapidoc.model.stored.api.DocumentedApiNode
 
 /**
   * Used for constructing ApiNodeDbModel instances and for inserting api nodes to the database
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-object ApiNodeDbModel 
-	extends VersionedDocElementDbModelFactoryLike[ApiNodeDbModel, ApiNode, ApiNodeData] 
-		with ApiNodeFactory[ApiNodeDbModel] with VersionedDocElementDbProps
+object DocumentedApiNodeDbModel
+	extends VersionedDocElementDbModelFactoryLike[DocumentedApiNodeDbModel, DocumentedApiNode, DocumentedApiNodeData]
+		with DocumentedApiNodeFactory[DocumentedApiNodeDbModel] with VersionedDocElementDbProps
 {
 	// ATTRIBUTES	--------------------
 	
@@ -55,7 +55,7 @@ object ApiNodeDbModel
 	
 	override def table = MyApiDocTables.apiNode
 	
-	override def apply(data: ApiNodeData): ApiNodeDbModel = 
+	override def apply(data: DocumentedApiNodeData): DocumentedApiNodeDbModel =
 		apply(None, Some(data.originalUpdateId), Some(data.groupId), data.name, data.nameNoSpaces, 
 			data.removingUpdateId, data.parentId, data.description)
 	
@@ -70,7 +70,7 @@ object ApiNodeDbModel
 	override def withRemovingUpdateId(removingUpdateId: Int) = apply(removingUpdateId = 
 		Some(removingUpdateId))
 	
-	override protected def complete(id: Value, data: ApiNodeData) = ApiNode(id.getInt, data)
+	override protected def complete(id: Value, data: DocumentedApiNodeData) = DocumentedApiNode(id.getInt, data)
 }
 
 /**
@@ -79,23 +79,23 @@ object ApiNodeDbModel
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-case class ApiNodeDbModel(id: Option[Int] = None, originalUpdateId: Option[Int] = None, groupId: Option[Int] = None,
-                          name: String = "", nameNoSpaces: String = "", removingUpdateId: Option[Int] = None,
-                          parentId: Option[Int] = None, description: String = "")
-	extends VersionedDocElementDbModel with VersionedDocElementDbModelLike[ApiNodeDbModel] 
-		with ApiNodeFactory[ApiNodeDbModel]
+case class DocumentedApiNodeDbModel(id: Option[Int] = None, originalUpdateId: Option[Int] = None, groupId: Option[Int] = None,
+                                    name: String = "", nameNoSpaces: String = "", removingUpdateId: Option[Int] = None,
+                                    parentId: Option[Int] = None, description: String = "")
+	extends VersionedDocElementDbModel with VersionedDocElementDbModelLike[DocumentedApiNodeDbModel]
+		with DocumentedApiNodeFactory[DocumentedApiNodeDbModel]
 {
 	// ATTRIBUTES	--------------------
 	
 	override lazy val valueProperties: Seq[(String, Value)] = 
-		super[VersionedDocElementDbModelLike].valueProperties ++ Vector(ApiNodeDbModel.groupId.name -> groupId, 
-			ApiNodeDbModel.name.name -> name, ApiNodeDbModel.nameNoSpaces.name -> nameNoSpaces,
-			ApiNodeDbModel.parentId.name -> parentId, ApiNodeDbModel.description.name -> description)
+		super[VersionedDocElementDbModelLike].valueProperties ++ Vector(DocumentedApiNodeDbModel.groupId.name -> groupId,
+			DocumentedApiNodeDbModel.name.name -> name, DocumentedApiNodeDbModel.nameNoSpaces.name -> nameNoSpaces,
+			DocumentedApiNodeDbModel.parentId.name -> parentId, DocumentedApiNodeDbModel.description.name -> description)
 	
 	
 	// IMPLEMENTED	--------------------
 	
-	override def dbProps = ApiNodeDbModel
+	override def dbProps = DocumentedApiNodeDbModel
 	
 	/**
 	  * @param id               ID to assign to the new model (default = currently assigned id)

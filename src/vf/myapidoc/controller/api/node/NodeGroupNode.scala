@@ -11,7 +11,7 @@ import utopia.nexus.model.response.RequestResult
 import utopia.vault.database.Connection
 import vf.myapidoc.controller.api.ApiContext
 import vf.myapidoc.controller.api.path.NodeGroupTarget
-import vf.myapidoc.database.access.api.node.AccessApiNodes
+import vf.myapidoc.database.access.api.node.AccessDocumentedApiNodes
 import vf.myapidoc.database.access.api.node.group.AccessApiNodeGroup
 import vf.myapidoc.model.response.ApiNodeGroupSummary
 
@@ -62,7 +62,7 @@ class NodeGroupNode(target: NodeGroupTarget) extends LeafNode[ApiContext]
 		// Case: Node access is restricted => Determines which nodes are accessible
 		if (restrictedAccess) {
 			// Pulls the node structure as ID trees
-			val accessNodes = AccessApiNodes.active.inGroup(groupId)
+			val accessNodes = AccessDocumentedApiNodes.active.inGroup(groupId)
 			val nodeIdTrees = accessNodes.toIdTrees
 			
 			// Checks which nodes are accessible and which may be accessible via inheritance
@@ -91,10 +91,10 @@ class NodeGroupNode(target: NodeGroupTarget) extends LeafNode[ApiContext]
 			nodeIdTrees.foreach(processNode)
 			
 			// Pulls node summaries
-			AccessApiNodes.currentSummaries(accessibleBuilder.result()).pull
+			AccessDocumentedApiNodes.currentSummaries(accessibleBuilder.result()).pull
 		}
 		// Case: Unrestricted access => Pulls all nodes in this group
 		else
-			AccessApiNodes.currentSummaries.inGroup(groupId).pull
+			AccessDocumentedApiNodes.currentSummaries.inGroup(groupId).pull
 	}
 }

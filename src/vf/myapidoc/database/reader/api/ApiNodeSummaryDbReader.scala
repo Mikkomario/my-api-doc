@@ -6,7 +6,7 @@ import utopia.vault.model.immutable.{Row, Table}
 import utopia.vault.nosql.read.DbReader
 import utopia.vault.nosql.read.parse.ParseGroupedRows
 import utopia.vault.sql.SqlTarget
-import vf.myapidoc.database.storable.api.{ApiNodeDbModel, ApiNodeMethodImplementationDbModel}
+import vf.myapidoc.database.storable.api.{DocumentedApiNodeDbModel, ApiNodeMethodImplementationDbModel}
 import vf.myapidoc.model.response.ApiNodeSummary
 
 import scala.util.{Success, Try}
@@ -21,7 +21,7 @@ object ApiNodeSummaryDbReader extends DbReader[Seq[ApiNodeSummary]] with ParseGr
 {
 	// ATTRIBUTES   -----------------------
 	
-	private val node = ApiNodeDbModel
+	private val node = DocumentedApiNodeDbModel
 	private val implementation = ApiNodeMethodImplementationDbModel
 	
 	override val target: SqlTarget = node.table.join(implementation.toActiveJoin)

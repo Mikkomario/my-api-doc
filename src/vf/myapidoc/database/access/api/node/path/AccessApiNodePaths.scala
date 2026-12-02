@@ -5,7 +5,7 @@ import utopia.vault.nosql.targeting.many._
 import utopia.vault.nosql.targeting.one.TargetingOne
 import vf.myapidoc.database.access.api.node.group.FilterByApiNodeGroup
 import vf.myapidoc.database.reader.api.ApiNodePathDbReader
-import vf.myapidoc.database.storable.api.{ApiNodeDbModel, ApiNodeGroupDbModel, ApiNodePathDbModel}
+import vf.myapidoc.database.storable.api.{DocumentedApiNodeDbModel, ApiNodeGroupDbModel, ApiNodePathDbModel}
 import vf.myapidoc.model.stored.api.ApiNodePath
 
 object AccessApiNodePaths 
@@ -38,7 +38,7 @@ abstract class AccessApiNodePaths[A, +Repr <: TargetingManyLike[_, Repr, _]](wra
 	
 	override lazy val values = AccessApiNodePathValues(wrapped)
 	
-	lazy val joinActiveNodes = join(ApiNodeDbModel.toActiveJoin)
+	lazy val joinActiveNodes = join(DocumentedApiNodeDbModel.toActiveJoin)
 	
 	lazy val joinActiveNodeGroups = joinActiveNodes.join(ApiNodeGroupDbModel.toActiveJoin)
 	lazy val whereActiveNodeGroups = FilterByApiNodeGroup(joinActiveNodeGroups)

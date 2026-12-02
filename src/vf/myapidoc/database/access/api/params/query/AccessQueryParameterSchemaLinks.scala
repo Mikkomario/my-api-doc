@@ -7,7 +7,7 @@ import vf.myapidoc.database.MyApiDocTables
 import vf.myapidoc.database.access.api.node.group.FilterByApiNodeGroup
 import vf.myapidoc.database.access.api.node.impl.FilterByApiNodeMethodImplementation
 import vf.myapidoc.database.reader.api.QueryParametersSchemaLinkDbReader
-import vf.myapidoc.database.storable.api.{ApiNodeDbModel, ApiNodeGroupDbModel, ApiNodeMethodImplementationDbModel, QueryParametersSchemaLinkDbModel}
+import vf.myapidoc.database.storable.api.{DocumentedApiNodeDbModel, ApiNodeGroupDbModel, ApiNodeMethodImplementationDbModel, QueryParametersSchemaLinkDbModel}
 import vf.myapidoc.model.stored.api.QueryParametersSchemaLink
 
 object AccessQueryParameterSchemaLinks 
@@ -44,7 +44,7 @@ abstract class AccessQueryParameterSchemaLinks[A, +Repr <: TargetingManyLike[_, 
 	lazy val whereMethodImplementations = FilterByApiNodeMethodImplementation(joinMethodImplementations)
 	
 	lazy val joinActiveMethodImplementations = join(ApiNodeMethodImplementationDbModel.toActiveJoin)
-	lazy val joinActiveNodes = joinActiveMethodImplementations.join(ApiNodeDbModel.toActiveJoin)
+	lazy val joinActiveNodes = joinActiveMethodImplementations.join(DocumentedApiNodeDbModel.toActiveJoin)
 	
 	lazy val joinActiveNodeGroups = joinActiveNodes.join(ApiNodeGroupDbModel.toActiveJoin)
 	lazy val whereActiveNodeGroups = FilterByApiNodeGroup(joinActiveNodeGroups)

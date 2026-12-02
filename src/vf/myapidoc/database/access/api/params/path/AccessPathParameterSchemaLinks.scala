@@ -4,10 +4,10 @@ import utopia.vault.nosql.targeting.columns.{AccessManyColumns, HasValues}
 import utopia.vault.nosql.targeting.many._
 import utopia.vault.nosql.targeting.one.TargetingOne
 import vf.myapidoc.database.MyApiDocTables
-import vf.myapidoc.database.access.api.node.FilterByApiNode
+import vf.myapidoc.database.access.api.node.FilterByDocumentedApiNode
 import vf.myapidoc.database.access.api.node.group.FilterByApiNodeGroup
 import vf.myapidoc.database.reader.api.PathParametersSchemaLinkDbReader
-import vf.myapidoc.database.storable.api.{ApiNodeDbModel, ApiNodeGroupDbModel, PathParametersSchemaLinkDbModel}
+import vf.myapidoc.database.storable.api.{DocumentedApiNodeDbModel, ApiNodeGroupDbModel, PathParametersSchemaLinkDbModel}
 import vf.myapidoc.model.stored.api.PathParametersSchemaLink
 
 @deprecated("Replaced with AccessApiNodePaths", "v0.1")
@@ -43,10 +43,10 @@ abstract class AccessPathParameterSchemaLinks[A, +Repr <: TargetingManyLike[_, R
 	override lazy val values = AccessPathParametersSchemaLinkValues(wrapped)
 	
 	lazy val joinNodes = join(MyApiDocTables.apiNode)
-	lazy val whereNodes = FilterByApiNode(joinNodes)
+	lazy val whereNodes = FilterByDocumentedApiNode(joinNodes)
 	
 	lazy val joinActiveNodes = {
-		val node = ApiNodeDbModel
+		val node = DocumentedApiNodeDbModel
 		join(node.table.onlyJoinIf(node.activeCondition))
 	}
 	

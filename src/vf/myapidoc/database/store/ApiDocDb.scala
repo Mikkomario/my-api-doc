@@ -17,7 +17,7 @@ import utopia.vault.database.Connection
 import utopia.vault.store.StoreResult
 import vf.myapidoc.database.access.api.AccessApi
 import vf.myapidoc.database.access.api.body.AccessRequestBodySchemas
-import vf.myapidoc.database.access.api.node.AccessApiNodes
+import vf.myapidoc.database.access.api.node.AccessDocumentedApiNodes
 import vf.myapidoc.database.access.api.node.auth.AccessNodeAuthTypeLinks
 import vf.myapidoc.database.access.api.node.auth.scope.{AccessAdditionalNodeAuthScopeRequirements, AccessNodeAuthScopeLinks}
 import vf.myapidoc.database.access.api.node.group.AccessApiNodeGroups
@@ -77,7 +77,7 @@ object ApiDocDb
 		val scopeById = AccessDocumentedScopes.active.forApi(apiId).toMapBy { _.id }
 		
 		val rawNodeGroups = AccessApiNodeGroups.active.inApi(apiId).pull
-		val rawNodesPerGroup = AccessApiNodes.active.whereActiveGroups.inApi(apiId).pullAndGroupBy { _.groupId }
+		val rawNodesPerGroup = AccessDocumentedApiNodes.active.whereActiveGroups.inApi(apiId).pullAndGroupBy { _.groupId }
 		val rawImplementationsPerNode = AccessApiNodeMethodImplementations.active
 			.whereActiveNodeGroups.inApi(apiId)
 			.pullAndGroupBy { _.nodeId }
@@ -337,7 +337,7 @@ object ApiDocDb
 			.toSet
 		
 		// Deprecates existing nodes that were no longer included
-		AccessApiNodes(existing.nodesIterator.map { _.id }.toSet -- handledExistingNodeIds).deprecate()
+		AccessDocumentedApiNodes(existing.nodesIterator.map { _.id }.toSet -- handledExistingNodeIds).deprecate()
 	}
 	
 	private def updateNode(existing: DetailedApiNode, node: NewApiNode, modelNameToId: Map[String, Int])
@@ -391,7 +391,7 @@ object ApiDocDb
 	                       scopes: MapAccess[String, StoreResult[DocumentedScope]]) =
 	{
 		// Inserts the API node entry
-		val stored = ApiNodeDbModel.insert(ApiNodeData(updateId.connectedValue, groupId, node.name,
+		val stored = DocumentedApiNodeDbModel.insert(DocumentedApiNodeData(updateId.connectedValue, groupId, node.name,
 			standardizeRef(node.name),
 			parentId = node.parentName.ifNotEmpty.flatMap { parentName =>
 				val parentId = nodeNameToId.get(standardizeRef(parentName))

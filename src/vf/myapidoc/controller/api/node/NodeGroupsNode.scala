@@ -10,7 +10,7 @@ import utopia.nexus.model.response.RequestResult
 import utopia.vault.database.Connection
 import vf.myapidoc.controller.api.ApiContext
 import vf.myapidoc.controller.api.path.{ApiTarget, NodeGroupTarget}
-import vf.myapidoc.database.access.api.node.AccessApiNodes
+import vf.myapidoc.database.access.api.node.AccessDocumentedApiNodes
 import vf.myapidoc.database.access.api.node.group.AccessApiNodeGroups
 
 /**
@@ -36,7 +36,7 @@ class NodeGroupsNode(implicit api: ApiTarget) extends FindById[ApiContext]
 			// Pulls the accessible node groups
 			val groups = {
 				if (restricted) {
-					val accessNodes = AccessApiNodes.active.whereActiveGroups.inApi(apiId)
+					val accessNodes = AccessDocumentedApiNodes.active.whereActiveGroups.inApi(apiId)
 					val groupIds = accessNodes.roots.notCurrentlySpecifyingAuthType.groupIds.toSet ++
 						accessNodes.whereActiveTokenTypeLinks.acceptingAuths(accessibleTokenTypeIds).groupIds.toSet
 					

@@ -12,7 +12,7 @@ import utopia.nexus.model.response.RequestResult
 import utopia.vault.database.Connection
 import vf.myapidoc.controller.api.ApiContext
 import vf.myapidoc.controller.api.path.ApiNodeTarget
-import vf.myapidoc.database.access.api.node.AccessApiNode
+import vf.myapidoc.database.access.api.node.AccessDocumentedApiNode
 import vf.myapidoc.database.access.api.node.auth.AccessNodeAuthTypeLinks
 import vf.myapidoc.database.access.api.node.auth.scope.{AccessAdditionalNodeAuthScopeRequirements, AccessNodeAuthScopeLinks}
 import vf.myapidoc.database.access.auth.scope.AccessDocumentedScopes
@@ -43,12 +43,12 @@ class ApiNodeNode(node: ApiNodeTarget) extends FindById[ApiContext]
 	
 	// OTHER    ------------------------
 	
-	private def completeNode(node: model.stored.api.ApiNode, accessibleTokenTypeIds: Set[Int], restricted: Boolean)
+	private def completeNode(node: model.stored.api.DocumentedApiNode, accessibleTokenTypeIds: Set[Int], restricted: Boolean)
 	                        (implicit connection: Connection): RequestResult =
 	{
 		// Pulls parent node information
 		val parents = node.parentId match {
-			case Some(parentId) => AccessApiNode(parentId).bottomToTopIterator.toOptimizedSeq
+			case Some(parentId) => AccessDocumentedApiNode(parentId).bottomToTopIterator.toOptimizedSeq
 			case None => Empty
 		}
 		val nodes = node +: parents

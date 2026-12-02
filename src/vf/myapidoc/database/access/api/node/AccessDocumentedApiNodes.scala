@@ -8,21 +8,21 @@ import utopia.vault.nosql.targeting.many._
 import utopia.vault.nosql.targeting.one.TargetingOne
 import vf.myapidoc.database.access.api.node.auth.FilterByNodeAuthTypeLink
 import vf.myapidoc.database.access.api.node.group.FilterByApiNodeGroup
-import vf.myapidoc.database.reader.api.{ApiNodeDbReader, ApiNodeSummaryDbReader}
-import vf.myapidoc.database.storable.api.{ApiNodeDbModel, ApiNodeGroupDbModel, NodeAuthTypeLinkDbModel}
-import vf.myapidoc.model.stored.api.ApiNode
+import vf.myapidoc.database.reader.api.{DocumentedApiNodeDbReader, ApiNodeSummaryDbReader}
+import vf.myapidoc.database.storable.api.{DocumentedApiNodeDbModel, ApiNodeGroupDbModel, NodeAuthTypeLinkDbModel}
+import vf.myapidoc.model.stored.api.DocumentedApiNode
 
 import scala.annotation.tailrec
 import scala.collection.mutable
 
-object AccessApiNodes 
-	extends DeprecatingWrapRowAccess[AccessApiNodeRows](ApiNodeDbModel) 
-		with WrapOneToManyAccess[AccessCombinedApiNodes] 
-		with AccessManyDeprecatingRoot[AccessApiNodeRows[ApiNode]]
+object AccessDocumentedApiNodes
+	extends DeprecatingWrapRowAccess[AccessDocumentedApiNodeRows](DocumentedApiNodeDbModel)
+		with WrapOneToManyAccess[AccessCombinedDocumentedApiNodes]
+		with AccessManyDeprecatingRoot[AccessDocumentedApiNodeRows[DocumentedApiNode]]
 {
 	// ATTRIBUTES	--------------------
 	
-	override val all = apply(ApiNodeDbReader).all
+	override val all = apply(DocumentedApiNodeDbReader).all
 	
 	/**
 	 * Access to API node summaries.
@@ -33,9 +33,9 @@ object AccessApiNodes
 	
 	// IMPLEMENTED	--------------------
 	
-	override def apply[A](access: TargetingMany[A]) = AccessCombinedApiNodes(access)
+	override def apply[A](access: TargetingMany[A]) = AccessCombinedDocumentedApiNodes(access)
 	
-	override protected def wrap[A](access: TargetingManyRows[A]) = AccessApiNodeRows(access)
+	override protected def wrap[A](access: TargetingManyRows[A]) = AccessDocumentedApiNodeRows(access)
 }
 
 /**
@@ -43,13 +43,13 @@ object AccessApiNodes
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-abstract class AccessApiNodes[A, +Repr <: TargetingManyLike[_, Repr, _]](wrapped: AccessManyColumns) 
-	extends TargetingManyLike[A, Repr, AccessApiNode[A]] with HasValues[AccessApiNodeValues]
-		with FilterApiNodes[Repr]
+abstract class AccessDocumentedApiNodes[A, +Repr <: TargetingManyLike[_, Repr, _]](wrapped: AccessManyColumns)
+	extends TargetingManyLike[A, Repr, AccessDocumentedApiNode[A]] with HasValues[AccessDocumentedApiNodeValues]
+		with FilterDocumentedApiNodes[Repr]
 {
 	// ATTRIBUTES	--------------------
 	
-	override lazy val values = AccessApiNodeValues(wrapped)
+	override lazy val values = AccessDocumentedApiNodeValues(wrapped)
 	
 	lazy val joinActiveGroups = {
 		val groupModel = ApiNodeGroupDbModel
@@ -131,7 +131,7 @@ abstract class AccessApiNodes[A, +Repr <: TargetingManyLike[_, Repr, _]](wrapped
 			if (missingParentIds.isEmpty)
 				parentIdMap
 			else
-				parentIdMap ++ AccessApiNodes(missingParentIds).streamColumns(model.id, model.parentId) {
+				parentIdMap ++ AccessDocumentedApiNodes(missingParentIds).streamColumns(model.id, model.parentId) {
 					_.map { row => row.head.getInt -> row(1).int }.toMap
 				}
 		}
@@ -160,16 +160,16 @@ abstract class AccessApiNodes[A, +Repr <: TargetingManyLike[_, Repr, _]](wrapped
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-case class AccessApiNodeRows[A](wrapped: TargetingManyRows[A]) 
-	extends AccessApiNodes[A, AccessApiNodeRows[A]](wrapped) 
-		with AccessRowsWrapper[A, AccessApiNodeRows[A], AccessApiNode[A]]
+case class AccessDocumentedApiNodeRows[A](wrapped: TargetingManyRows[A])
+	extends AccessDocumentedApiNodes[A, AccessDocumentedApiNodeRows[A]](wrapped)
+		with AccessRowsWrapper[A, AccessDocumentedApiNodeRows[A], AccessDocumentedApiNode[A]]
 {
 	// IMPLEMENTED	--------------------
 	
 	override def self = this
 	
-	override protected def wrap(newTarget: TargetingManyRows[A]) = AccessApiNodeRows(newTarget)
-	override protected def wrapUniqueTarget(target: TargetingOne[Option[A]]) = AccessApiNode(target)
+	override protected def wrap(newTarget: TargetingManyRows[A]) = AccessDocumentedApiNodeRows(newTarget)
+	override protected def wrapUniqueTarget(target: TargetingOne[Option[A]]) = AccessDocumentedApiNode(target)
 }
 
 /**
@@ -178,15 +178,15 @@ case class AccessApiNodeRows[A](wrapped: TargetingManyRows[A])
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-case class AccessCombinedApiNodes[A](wrapped: TargetingMany[A]) 
-	extends AccessApiNodes[A, AccessCombinedApiNodes[A]](wrapped) 
-		with AccessWrapper[A, AccessCombinedApiNodes[A], AccessApiNode[A]]
+case class AccessCombinedDocumentedApiNodes[A](wrapped: TargetingMany[A])
+	extends AccessDocumentedApiNodes[A, AccessCombinedDocumentedApiNodes[A]](wrapped)
+		with AccessWrapper[A, AccessCombinedDocumentedApiNodes[A], AccessDocumentedApiNode[A]]
 {
 	// IMPLEMENTED	--------------------
 	
 	override def self = this
 	
-	override protected def wrap(newTarget: TargetingMany[A]) = AccessCombinedApiNodes(newTarget)
-	override protected def wrapUniqueTarget(target: TargetingOne[Option[A]]) = AccessApiNode(target)
+	override protected def wrap(newTarget: TargetingMany[A]) = AccessCombinedDocumentedApiNodes(newTarget)
+	override protected def wrapUniqueTarget(target: TargetingOne[Option[A]]) = AccessDocumentedApiNode(target)
 }
 

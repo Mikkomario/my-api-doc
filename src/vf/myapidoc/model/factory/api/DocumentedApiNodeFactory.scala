@@ -6,7 +6,7 @@ package vf.myapidoc.model.factory.api
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-trait ApiNodeFactory[+A] extends VersionedDocElementFactory[A]
+trait DocumentedApiNodeFactory[+A] extends VersionedDocElementFactory[A]
 {
 	// ABSTRACT	--------------------
 	

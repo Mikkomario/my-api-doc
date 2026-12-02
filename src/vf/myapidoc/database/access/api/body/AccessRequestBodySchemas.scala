@@ -5,7 +5,7 @@ import utopia.vault.nosql.targeting.many.{AccessManyDeprecatingRoot, AccessRowsW
 import utopia.vault.nosql.targeting.one.TargetingOne
 import vf.myapidoc.database.access.api.node.group.FilterByApiNodeGroup
 import vf.myapidoc.database.reader.api.RequestBodySchemaDbReader
-import vf.myapidoc.database.storable.api.{ApiNodeDbModel, ApiNodeGroupDbModel, ApiNodeMethodImplementationDbModel, RequestBodySchemaDbModel}
+import vf.myapidoc.database.storable.api.{DocumentedApiNodeDbModel, ApiNodeGroupDbModel, ApiNodeMethodImplementationDbModel, RequestBodySchemaDbModel}
 import vf.myapidoc.model.stored.api.RequestBodySchema
 
 object AccessRequestBodySchemas 
@@ -40,7 +40,7 @@ abstract class AccessRequestBodySchemas[A, +Repr <: TargetingManyLike[_, Repr, _
 	
 	lazy val joinActiveMethodImplementations = join(ApiNodeMethodImplementationDbModel.toActiveJoin)
 	
-	lazy val joinActiveNodes = joinActiveMethodImplementations.join(ApiNodeDbModel.toActiveJoin)
+	lazy val joinActiveNodes = joinActiveMethodImplementations.join(DocumentedApiNodeDbModel.toActiveJoin)
 	
 	lazy val joinActiveNodeGroups = joinActiveNodes.join(ApiNodeGroupDbModel.toActiveJoin)
 	
