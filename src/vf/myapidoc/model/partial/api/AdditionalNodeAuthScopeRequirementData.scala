@@ -13,8 +13,7 @@ object AdditionalNodeAuthScopeRequirementData
 {
 	// ATTRIBUTES	--------------------
 	
-	override lazy val schema = 
-		ModelDeclaration(Pair(
+	override lazy val schema = ModelDeclaration(Pair(
 		PropertyDeclaration("scopeLinkId", IntType, Single("scope_link_id")), 
 		PropertyDeclaration("scopeId", IntType, Single("scope_id"))))
 	
@@ -41,7 +40,6 @@ case class AdditionalNodeAuthScopeRequirementData(scopeLinkId: Int, scopeId: Int
 	override def toModel = Model(Pair("scopeLinkId" -> scopeLinkId, "scopeId" -> scopeId))
 	
 	override def withScopeId(scopeId: Int) = copy(scopeId = scopeId)
-	
 	override def withScopeLinkId(scopeLinkId: Int) = copy(scopeLinkId = scopeLinkId)
 }
 

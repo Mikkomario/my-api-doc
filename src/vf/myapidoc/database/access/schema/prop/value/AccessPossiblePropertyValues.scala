@@ -4,6 +4,7 @@ import utopia.vault.nosql.targeting.columns.{AccessManyColumns, HasValues}
 import utopia.vault.nosql.targeting.many._
 import utopia.vault.nosql.targeting.one.TargetingOne
 import vf.myapidoc.database.access.schema.model.FilterByModelSchema
+import vf.myapidoc.database.access.schema.prop.FilterByPropertySchema
 import vf.myapidoc.database.reader.schema.PossiblePropertyValueDbReader
 import vf.myapidoc.database.storable.schema.{ModelSchemaDbModel, PossiblePropertyValueDbModel, PropertySchemaDbModel}
 import vf.myapidoc.model.stored.schema.PossiblePropertyValue
@@ -39,6 +40,7 @@ abstract class AccessPossiblePropertyValues[A, +Repr <: TargetingManyLike[_, Rep
 	override lazy val values = AccessPossiblePropertyValueValueValues(wrapped)
 	
 	lazy val joinActiveProperties = join(PropertySchemaDbModel.toActiveJoin)
+	lazy val whereActiveProperties = FilterByPropertySchema(joinActiveProperties)
 	
 	lazy val joinActiveModels = joinActiveProperties.join(ModelSchemaDbModel.toActiveJoin)
 	lazy val whereActiveModels = FilterByModelSchema(joinActiveModels)

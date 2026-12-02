@@ -1,5 +1,7 @@
 package vf.myapidoc.database.access.api.node
 
+import utopia.flow.collection.mutable.iterator.OptionsIterator
+import utopia.vault.database.Connection
 import utopia.vault.nosql.targeting.columns.HasValues
 import utopia.vault.nosql.targeting.one.{AccessOneDeprecatingRoot, AccessOneWrapper, TargetingOne}
 import vf.myapidoc.model.stored.api.ApiNode
@@ -10,6 +12,20 @@ object AccessApiNode
 	// ATTRIBUTES	--------------------
 	
 	override val all = AccessApiNodes.all.head
+	
+	
+	// EXTENSIONS   --------------------
+	
+	implicit class RichApiNodeAccess(val a: AccessApiNode[ApiNode]) extends AnyVal
+	{
+		/**
+		 * @param connection Implicit DB connection
+		 * @return An iterator that yields this node and the parent nodes of this node,
+		 *         starting from the direct parent and ending with the root level parent.
+		 */
+		def bottomToTopIterator(implicit connection: Connection) =
+			OptionsIterator.iterate[ApiNode](a.pull) { _.data.parentId.flatMap { AccessApiNode(_).pull } }
+	}
 }
 
 /**

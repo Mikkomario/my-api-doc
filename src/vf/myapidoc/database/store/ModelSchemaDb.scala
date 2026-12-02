@@ -54,6 +54,64 @@ object ModelSchemaDb
 			.toOptimizedSeq
 	
 	/**
+	 * Completes model information by pulling model properties and their details,
+	 * including any nested / referenced models.
+	 *
+	 * Won't include cyclical loops (i.e. lower level models referencing higher level models).
+	 *
+	 * @param models Models to complete
+	 * @param connection Implicit DB connection
+	 * @return Completed / detailed model versions
+	 */
+	def completeModels(models: Iterable[ModelSchema])(implicit connection: Connection) = {
+		if (models.isEmpty)
+			Empty
+		else {
+			val modelIds = models.view.map { _.id }.toIntSet
+			val visitedNodeIds = mutable.Set[Int]()
+			visitedNodeIds ++= modelIds
+			_completeModels(models, modelIds, visitedNodeIds).valuesIterator.toOptimizedSeq
+		}
+	}
+	private def _completeModels(models: IterableOnce[ModelSchema], modelIds: Iterable[Int],
+	                            visitedModelIds: mutable.Set[Int])
+	                           (implicit connection: Connection): Map[Int, DetailedModelSchema] =
+	{
+		// Pulls model properties
+		val propsPerModel = AccessPropertySchemas.active.ofModelTypes(modelIds).pullAndGroupBy { _.modelTypeId }
+		
+		// Pulls additional property information
+		val altTypesPerProp = AccessAlternativePropertyTypes.active.whereActiveProperties.ofModelTypes(modelIds)
+			.pullAndGroupBy { _.propId }
+		val possibleValues = AccessPossiblePropertyValues.active.whereActiveProperties.ofModelTypes(modelIds)
+			.pullAndGroupBy { _.propId }
+		
+		// Pulls / compiles nested models using recursion
+		val nextModelIds = propsPerModel.valuesIterator.flatten.flatMap { _.contentTypeId }
+			.filterNot(visitedModelIds.contains).toIntSet
+		val nestedModelById = {
+			if (nextModelIds.isEmpty)
+				Map[Int, DetailedModelSchema]()
+			else {
+				visitedModelIds ++= nextModelIds
+				_completeModels(AccessModelSchemas(nextModelIds).pull, nextModelIds, visitedModelIds)
+			}
+		}
+		
+		// Completes model information
+		models.iterator
+			.map { model =>
+				val detailedModel = DetailedModelSchema(model, propsPerModel(model.id).map { prop =>
+					DetailedPropertySchema(id = prop.id, data = prop.data,
+						contentType = prop.contentTypeId.flatMap(nestedModelById.get),
+						altTypes = altTypesPerProp(prop.id), possibleValues = possibleValues(prop.id))
+				})
+				model.id -> detailedModel
+			}
+			.toMap
+	}
+	
+	/**
 	 * Updates a named model's entry. Assumes that no breaking changes are needed!
 	 * @param matches Non-conflicting matches between existing and new model versions
 	 * @param modelNameToId A **mutable** map where keys are standardized model type names and values are model type IDs.

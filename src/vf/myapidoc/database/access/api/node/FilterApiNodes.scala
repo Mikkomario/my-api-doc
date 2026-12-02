@@ -6,6 +6,7 @@ import utopia.vault.nosql.template.IntIndexFilterable
 import utopia.vault.sql.Condition
 import vf.myapidoc.database.access.api.update.FilterVersionedDocElements
 import vf.myapidoc.database.storable.api.ApiNodeDbModel
+import vf.myapidoc.util.Common.standardizeRef
 
 /**
   * Common trait for access points that may be filtered based on api node properties
@@ -68,7 +69,18 @@ trait FilterApiNodes[+Repr] extends FilterVersionedDocElements[Repr] with IntInd
 	  * @return Copy of this access point that only includes api nodes where name no spaces is within the 
 	  * specified value set
 	  */
-	def withNameMatchingAnyOf(namesNoSpaces: Iterable[String]) = 
+	def withNameMatchingAnyOf(namesNoSpaces: Iterable[String]) =
 		filter(model.nameNoSpaces.column.in(namesNoSpaces))
+	/**
+	 * @param namePart A full or partial API node name
+	 * @return Access to nodes that contain the specified string in their name
+	 */
+	def withNameContaining(namePart: String) = {
+		val target = standardizeRef(namePart)
+		if (target.isEmpty)
+			self
+		else
+			filter(model.nameNoSpaces.column.contains(target))
+	}
 }
 

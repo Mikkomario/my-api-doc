@@ -37,6 +37,7 @@ object ApiContext
 	 * The values consist of three values:
 	 *      1. A map where keys are scope IDs and values are accessible token type (doc) IDs
 	 *      1. Token type (doc) IDs accessible without authorization
+	 *      1. All token type (doc) IDs
 	 *      1. Whether parts of doc access are limited behind authorization
 	 */
 	private val tokenAccessByApiId = Cache { apiId: Int =>
@@ -48,7 +49,7 @@ object ApiContext
 				
 				// Case: No access requirements apply => All scopes have access to all token types
 				if (requirements.isEmpty)
-					(Map[Int, Set[Int]]().withDefaultValue(allTokenTypeIds), allTokenTypeIds, false)
+					(Map[Int, Set[Int]]().withDefaultValue(allTokenTypeIds), allTokenTypeIds, allTokenTypeIds, false)
 				// Case: Access requirements apply => Determines which scopes have access to which token types
 				else {
 					val restrictedTokenTypeIds = requirements.valuesIterator.flatten.toSet
@@ -87,13 +88,14 @@ object ApiContext
 						}
 						.withDefaultValue(unrestrictedTokenTypeIds)
 					
-					(accessible, unrestrictedTokenTypeIds, true)
+					(accessible, unrestrictedTokenTypeIds, allTokenTypeIds, true)
 				}
 			}
 			// Case: DB access failure => Can't check restrictions
 			.getOrMap { error =>
 				scribe.in("init.accessRequirements")(error, "Unexpected error while pulling doc access requirements")
-				(Map[Int, Set[Int]]().withDefaultValue(Set[Int]()), Set[Int](), false)
+				val empty = Set[Int]()
+				(Map[Int, Set[Int]]().withDefaultValue(empty), empty, empty, false)
 			}
 	}
 }
@@ -128,23 +130,45 @@ class ApiContext(request: StreamedRequest)
 	 */
 	def authorizeForDocAccess(f: (Int, Set[Int], Connection, Boolean) => RequestResult)
 	                         (implicit api: ApiTarget) =
+		authorizeForDocAccessUsing { implicit c => api.resolve(validate = true).mapRight { _ -> () } } {
+			(apiId, _, tokenTypeIds, connection, restricted) => f(apiId, tokenTypeIds, connection, restricted) }
+	/**
+	 * Authorizes the client to access API documentation
+	 * @param resolveApiId A function for resolving the targeted API ID.
+	 *                     Also yields an additional result that is forwarded to 'f'.
+	 * @param f A function called if the request is properly authorized. Receives four parameters:
+	 *          1. Targeted API ID
+	 *          1. Additional result of 'resolveApiId'
+	 *          1. IDs of the documented token types the client may have access to
+	 *          1. An open DB connection
+	 *
+	 *          Returns the result to send to the client
+	 *
+	 * @tparam A Type of the additional result returned by 'resolveApiId'
+	 * @return Result of 'f', or a failure result if the targeted API couldn't be resolved,
+	 *         or if authorization was lacking.
+	 */
+	def authorizeForDocAccessUsing[A](resolveApiId: Connection => Either[RequestResult, (Int, A)])
+	                                 (f: (Int, A, Set[Int], Connection, Boolean) => RequestResult) =
 	{
 		// Case: Authorization specified => Validates it
 		if (request.headers.containsBearerAuthorization)
 			authorized { (token, connection) =>
 				// Case: Authorized => Checks which token types may be included in the documentation
 				implicit val c: Connection = connection
-				api.resolve(validate = true).leftOrMap { apiId =>
-					val (accessibleTokenTypeIdsByScopeId, alwaysAccessibleTokenTypeIds, restrictsAccess) =
+				resolveApiId(connection).leftOrMap { case (apiId, result1) =>
+					val (accessibleTokenTypeIdsByScopeId, alwaysAccessibleTokenTypeIds, allTokenTypeIds, restrictsAccess) =
 						tokenAccessByApiId(apiId)
-					val accessibleTokenTypeIds = {
-						if (restrictsAccess)
-							directlyAccessibleScopeIds(token).stream {
+					val (accessibleTokenTypeIds, accessIsRestricted) = {
+						if (restrictsAccess) {
+							val accessibleTokenTypeIds = directlyAccessibleScopeIds(token).stream {
 								_.flatMap(accessibleTokenTypeIdsByScopeId.get).reduceOption { _ ++ _ }
 									.getOrElse(alwaysAccessibleTokenTypeIds)
 							}
+							accessibleTokenTypeIds -> (accessibleTokenTypeIds != allTokenTypeIds)
+						}
 						else
-							alwaysAccessibleTokenTypeIds
+							alwaysAccessibleTokenTypeIds -> false
 					}
 					// Case: No access to any token types => 401
 					if (accessibleTokenTypeIds.isEmpty)
@@ -157,22 +181,22 @@ class ApiContext(request: StreamedRequest)
 							Unauthorized)
 					// Case: Access granted => Runs 'f'
 					else
-						f(apiId, accessibleTokenTypeIds, connection, restrictsAccess)
+						f(apiId, result1, accessibleTokenTypeIds, connection, accessIsRestricted)
 				}
 			}
 		// Case: No authorization specified => Checks which token types may be viewed without authorization
 		else
 			cPool
 				.tryWith { implicit c =>
-					api.resolve(validate = true).leftOrMap { apiId =>
-						val (_, alwaysAccessibleTokenTypeIds, restrictsAccess) = tokenAccessByApiId(apiId)
+					resolveApiId(c).leftOrMap { case (apiId, result1) =>
+						val (_, alwaysAccessibleTokenTypeIds, _, restrictsAccess) = tokenAccessByApiId(apiId)
 						
 						// Case: No publicly accessible token types => 401
 						if (restrictsAccess && alwaysAccessibleTokenTypeIds.isEmpty)
 							RequestResult(Unauthorized, "Please specify a bearer token Authorization header")
 						// Case: Access granted => Runs 'f'
 						else
-							f(apiId, alwaysAccessibleTokenTypeIds, c, restrictsAccess)
+							f(apiId, result1, alwaysAccessibleTokenTypeIds, c, restrictsAccess)
 					}
 				}
 				// Case: Unexpected error => Logs and returns 500

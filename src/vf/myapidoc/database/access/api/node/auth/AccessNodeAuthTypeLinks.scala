@@ -4,7 +4,7 @@ import utopia.vault.nosql.targeting.columns.{AccessManyColumns, HasValues}
 import utopia.vault.nosql.targeting.many.{AccessManyDeprecatingRoot, AccessRowsWrapper, AccessWrapper, DeprecatingWrapRowAccess, TargetingMany, TargetingManyLike, TargetingManyRows, TargetingTimeline, WrapOneToManyAccess}
 import utopia.vault.nosql.targeting.one.TargetingOne
 import vf.myapidoc.database.access.api.node.group.FilterByApiNodeGroup
-import vf.myapidoc.database.reader.api.NodeAuthTypeLinkDbReader
+import vf.myapidoc.database.reader.api.{DetailedNodeAuthTypeLinkDbReader, NodeAuthTypeLinkDbReader}
 import vf.myapidoc.database.storable.api.{ApiNodeDbModel, ApiNodeGroupDbModel, NodeAuthTypeLinkDbModel}
 import vf.myapidoc.model.stored.api.NodeAuthTypeLink
 
@@ -16,6 +16,11 @@ object AccessNodeAuthTypeLinks
 	// ATTRIBUTES	--------------------
 	
 	override val all = apply(NodeAuthTypeLinkDbReader).all
+	
+	/**
+	 * Access to API node auth type links, including the linked auth token types
+	 */
+	lazy val detailed = apply(DetailedNodeAuthTypeLinkDbReader)
 	
 	
 	// IMPLEMENTED	--------------------
