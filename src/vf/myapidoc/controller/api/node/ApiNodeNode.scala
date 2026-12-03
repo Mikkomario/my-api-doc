@@ -15,9 +15,11 @@ import vf.myapidoc.controller.api.path.ApiNodeTarget
 import vf.myapidoc.database.access.api.node.AccessDocumentedApiNode
 import vf.myapidoc.database.access.api.node.auth.AccessNodeAuthTypeLinks
 import vf.myapidoc.database.access.api.node.auth.scope.{AccessAdditionalNodeAuthScopeRequirements, AccessNodeAuthScopeLinks}
+import vf.myapidoc.database.access.api.node.path.AccessApiNodePaths
 import vf.myapidoc.database.access.auth.scope.AccessDocumentedScopes
-import vf.myapidoc.model.combined.api.DetailedNodeAuthScopeLink
-import vf.myapidoc.model
+import vf.myapidoc.database.store.ModelSchemaDb
+import vf.myapidoc.model.combined.api.{DetailedApiNodePath, DetailedNodeAuthScopeLink}
+import vf.myapidoc.model.stored.api.DocumentedApiNode
 
 /**
  * An API node that represents a documented API node
@@ -43,7 +45,7 @@ class ApiNodeNode(node: ApiNodeTarget) extends FindById[ApiContext]
 	
 	// OTHER    ------------------------
 	
-	private def completeNode(node: model.stored.api.DocumentedApiNode, accessibleTokenTypeIds: Set[Int], restricted: Boolean)
+	private def completeNode(node: DocumentedApiNode, accessibleTokenTypeIds: Set[Int], restricted: Boolean)
 	                        (implicit connection: Connection): RequestResult =
 	{
 		// Pulls parent node information
@@ -83,6 +85,20 @@ class ApiNodeNode(node: ApiNodeTarget) extends FindById[ApiContext]
 				
 				case None => Empty
 			}
+			
+			// Pulls path information
+			val pathsPerNode = {
+				val paths = AccessApiNodePaths.active.ofNodes(nodes.view.map { _.id }).pull
+				val params = ModelSchemaDb.pullDetailedModelsUsing { _(paths.iterator.flatMap { _.paramsModelSchemaId }) }
+				paths.iterator
+					.map { path =>
+						DetailedApiNodePath(path.id, path.data, params = path.paramsModelSchemaId.flatMap(params.get))
+					}
+					.groupToSeqsBy { _.nodeId }
+			}
+			
+			// Pulls method implementation information
+			// TODO: Continue
 			
 			???
 		}

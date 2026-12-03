@@ -10,7 +10,7 @@ import utopia.flow.view.immutable.caching.Lazy
 import utopia.scribe.core.controller.logging.Scribe
 import utopia.vault.database.Connection
 import utopia.vault.store.StoreResult
-import vf.myapidoc.database.access.schema.model.AccessModelSchemas
+import vf.myapidoc.database.access.schema.model.{AccessModelSchemaRows, AccessModelSchemas}
 import vf.myapidoc.database.access.schema.prop.AccessPropertySchemas
 import vf.myapidoc.database.access.schema.prop.types.AccessAlternativePropertyTypes
 import vf.myapidoc.database.access.schema.prop.value.AccessPossiblePropertyValues
@@ -54,6 +54,17 @@ object ModelSchemaDb
 			.toOptimizedSeq
 	
 	/**
+	 * Pulls model schemas matching the specified access filter and completes them with full property details,
+	 * including nested or referenced model data where available.
+	 * @param filter     Function that selects the targeted model schema rows from the model schema access point
+	 * @param connection Implicit database connection
+	 * @return Targeted detailed model schemas as a map where keys are model schema IDs
+	 */
+	def pullDetailedModelsUsing(filter: AccessModelSchemas.type => AccessModelSchemaRows[ModelSchema])
+	                           (implicit connection: Connection) =
+		completeModels(filter(AccessModelSchemas).pull)
+	
+	/**
 	 * Completes model information by pulling model properties and their details,
 	 * including any nested / referenced models.
 	 *
@@ -61,16 +72,16 @@ object ModelSchemaDb
 	 *
 	 * @param models Models to complete
 	 * @param connection Implicit DB connection
-	 * @return Completed / detailed model versions
+	 * @return Completed / detailed model versions as a map where keys are model schema IDs
 	 */
 	def completeModels(models: Iterable[ModelSchema])(implicit connection: Connection) = {
 		if (models.isEmpty)
-			Empty
+			Map[Int, DetailedModelSchema]()
 		else {
 			val modelIds = models.view.map { _.id }.toIntSet
 			val visitedNodeIds = mutable.Set[Int]()
 			visitedNodeIds ++= modelIds
-			_completeModels(models, modelIds, visitedNodeIds).valuesIterator.toOptimizedSeq
+			_completeModels(models, modelIds, visitedNodeIds)
 		}
 	}
 	private def _completeModels(models: IterableOnce[ModelSchema], modelIds: Iterable[Int],

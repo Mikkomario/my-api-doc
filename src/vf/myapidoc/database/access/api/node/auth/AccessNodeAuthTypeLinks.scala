@@ -3,9 +3,10 @@ package vf.myapidoc.database.access.api.node.auth
 import utopia.vault.nosql.targeting.columns.{AccessManyColumns, HasValues}
 import utopia.vault.nosql.targeting.many.{AccessManyDeprecatingRoot, AccessRowsWrapper, AccessWrapper, DeprecatingWrapRowAccess, TargetingMany, TargetingManyLike, TargetingManyRows, TargetingTimeline, WrapOneToManyAccess}
 import utopia.vault.nosql.targeting.one.TargetingOne
+import vf.myapidoc.database.access.api.node.FilterByDocumentedApiNode
 import vf.myapidoc.database.access.api.node.group.FilterByApiNodeGroup
 import vf.myapidoc.database.reader.api.{DetailedNodeAuthTypeLinkDbReader, NodeAuthTypeLinkDbReader}
-import vf.myapidoc.database.storable.api.{DocumentedApiNodeDbModel, ApiNodeGroupDbModel, NodeAuthTypeLinkDbModel}
+import vf.myapidoc.database.storable.api.{ApiNodeGroupDbModel, DocumentedApiNodeDbModel, NodeAuthTypeLinkDbModel}
 import vf.myapidoc.model.stored.api.NodeAuthTypeLink
 
 object AccessNodeAuthTypeLinks 
@@ -44,6 +45,7 @@ abstract class AccessNodeAuthTypeLinks[A, +Repr <: TargetingManyLike[_, Repr, _]
 	override lazy val values = AccessNodeAuthTypeLinkValues(wrapped)
 	
 	lazy val joinActiveNodes = join(DocumentedApiNodeDbModel.toActiveJoin)
+	lazy val whereActiveNodes = FilterByDocumentedApiNode(joinActiveNodes)
 	
 	lazy val joinActiveNodeGroups = joinActiveNodes.join(ApiNodeGroupDbModel.toActiveJoin)
 	lazy val whereActiveNodeGroups = FilterByApiNodeGroup(joinActiveNodeGroups)
