@@ -9,6 +9,11 @@ object AccessNodeAuthTypeLink extends AccessOneDeprecatingRoot[AccessNodeAuthTyp
 	// ATTRIBUTES	--------------------
 	
 	override val all = AccessNodeAuthTypeLinks.all.head
+	
+	/**
+	 * Access to individual active auth type links, including the referenced token type.
+	 */
+	lazy val activeDetailed = AccessNodeAuthTypeLinks.detailed.active.head
 }
 
 /**

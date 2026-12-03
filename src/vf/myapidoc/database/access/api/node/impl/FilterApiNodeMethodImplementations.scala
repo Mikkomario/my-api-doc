@@ -1,6 +1,7 @@
 package vf.myapidoc.database.access.api.node.impl
 
 import utopia.access.model.enumeration.Method
+import utopia.flow.collection.CollectionExtensions._
 import utopia.flow.generic.casting.ValueConversions._
 import utopia.vault.model.immutable.Column
 import utopia.vault.nosql.template.IntIndexFilterable
@@ -10,8 +11,7 @@ import vf.myapidoc.database.access.api.update.FilterVersionedDocElements
 import vf.myapidoc.database.storable.api.ApiNodeMethodImplementationDbModel
 
 /**
-  * Common trait for access points that may be filtered based on api node method implementation 
-  * properties
+  * Common trait for access points that may be filtered based on api node method implementation properties
   * @author Mikko Hilpinen
   * @since 22.10.2026, v0.1
   */
@@ -43,7 +43,20 @@ trait FilterApiNodeMethodImplementations[+Repr] extends FilterVersionedDocElemen
 	  * @return Copy of this access point that only includes api node method implementations where method is 
 	  * within the specified value set
 	  */
-	def ofMethods(methods: Iterable[Method]) = filter(model.method.column.in(methods.map { method => method.name }))
+	def ofMethods(methods: Iterable[Method]) = methods.emptyOneOrMany match {
+		case None => filter(Condition.never)
+		case Some(Left(method)) => ofMethod(method)
+		case Some(Right(methods)) => filter(model.method.column.in(methods.iterator.map { _.name }.toSet))
+	}
+	/**
+	 * @param methods Methods to exclude
+	 * @return A copy of this access excluding implementations for any of the targeted methods
+	 */
+	def excludingMethods(methods: Iterable[Method]) = methods.emptyOneOrMany match {
+		case None => self
+		case Some(Left(method)) => filter(model.method <> method.name)
+		case Some(Right(methods)) => filter(model.method.column.notIn(methods.iterator.map { _.name }.toSet))
+	}
 	
 	/**
 	  * @param nodeId node id to target

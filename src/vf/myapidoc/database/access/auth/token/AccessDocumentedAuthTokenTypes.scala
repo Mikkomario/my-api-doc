@@ -4,7 +4,9 @@ import utopia.vault.nosql.targeting.columns.{AccessManyColumns, HasValues}
 import utopia.vault.nosql.targeting.many._
 import utopia.vault.nosql.targeting.many.{AccessManyDeprecatingRoot, AccessRowsWrapper, AccessWrapper, DeprecatingWrapRowAccess, TargetingMany, TargetingManyLike, TargetingManyRows, TargetingTimeline, WrapOneToManyAccess}
 import utopia.vault.nosql.targeting.one.TargetingOne
+import vf.myapidoc.database.access.api.node.auth.FilterByNodeAuthTypeLink
 import vf.myapidoc.database.reader.auth.DocumentedAuthTokenTypeDbReader
+import vf.myapidoc.database.storable.api.NodeAuthTypeLinkDbModel
 import vf.myapidoc.database.storable.auth.DocumentedAuthTokenTypeDbModel
 import vf.myapidoc.model.stored.auth.DocumentedAuthTokenType
 
@@ -21,7 +23,6 @@ object AccessDocumentedAuthTokenTypes
 	// IMPLEMENTED	--------------------
 	
 	override def apply[A](access: TargetingMany[A]) = AccessCombinedDocumentedAuthTokenTypes(access)
-	
 	override protected def wrap[A](access: TargetingManyRows[A]) = AccessDocumentedAuthTokenTypeRows(access)
 }
 
@@ -37,6 +38,9 @@ abstract class AccessDocumentedAuthTokenTypes[A, +Repr <: TargetingManyLike[_, R
 	// ATTRIBUTES	--------------------
 	
 	override lazy val values = AccessDocumentedAuthTokenTypeValues(wrapped)
+	
+	lazy val joinActiveNodeLinks = join(NodeAuthTypeLinkDbModel.toActiveJoin)
+	lazy val whereActiveNodeLinks = FilterByNodeAuthTypeLink(joinActiveNodeLinks)
 }
 
 /**
@@ -54,7 +58,6 @@ case class AccessDocumentedAuthTokenTypeRows[A](wrapped: TargetingManyRows[A])
 	override def self = this
 	
 	override protected def wrap(newTarget: TargetingManyRows[A]) = AccessDocumentedAuthTokenTypeRows(newTarget)
-	
 	override protected def wrapUniqueTarget(target: TargetingOne[Option[A]]) = AccessDocumentedAuthTokenType(target)
 }
 
@@ -73,7 +76,6 @@ case class AccessCombinedDocumentedAuthTokenTypes[A](wrapped: TargetingMany[A])
 	override def self = this
 	
 	override protected def wrap(newTarget: TargetingMany[A]) = AccessCombinedDocumentedAuthTokenTypes(newTarget)
-	
 	override protected def wrapUniqueTarget(target: TargetingOne[Option[A]]) = AccessDocumentedAuthTokenType(target)
 }
 

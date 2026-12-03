@@ -14,11 +14,13 @@ import vf.myapidoc.controller.api.ApiContext
 import vf.myapidoc.controller.api.path.ApiNodeTarget
 import vf.myapidoc.database.access.api.node.AccessDocumentedApiNode
 import vf.myapidoc.database.access.api.node.auth.AccessNodeAuthTypeLinks
-import vf.myapidoc.database.access.api.node.auth.scope.{AccessAdditionalNodeAuthScopeRequirements, AccessNodeAuthScopeLinks}
+import vf.myapidoc.database.access.api.node.auth.scope.AccessNodeAuthScopeLinks
+import vf.myapidoc.database.access.api.node.impl.AccessApiNodeMethodImplementations
 import vf.myapidoc.database.access.api.node.path.AccessApiNodePaths
-import vf.myapidoc.database.access.auth.scope.AccessDocumentedScopes
-import vf.myapidoc.database.store.ModelSchemaDb
-import vf.myapidoc.model.combined.api.{DetailedApiNodePath, DetailedNodeAuthScopeLink}
+import vf.myapidoc.database.access.auth.token.AccessDocumentedAuthTokenTypes
+import vf.myapidoc.database.store.{AuthDb, ModelSchemaDb}
+import vf.myapidoc.model.combined.api.DetailedApiNodePath
+import vf.myapidoc.model.partial.api.HasNodeAuthLinkProps
 import vf.myapidoc.model.stored.api.DocumentedApiNode
 
 /**
@@ -48,48 +50,53 @@ class ApiNodeNode(node: ApiNodeTarget) extends FindById[ApiContext]
 	private def completeNode(node: DocumentedApiNode, accessibleTokenTypeIds: Set[Int], restricted: Boolean)
 	                        (implicit connection: Connection): RequestResult =
 	{
+		def linkIsAccessible(link: HasNodeAuthLinkProps) = accessibleTokenTypeIds.contains(link.authId)
+		def containsAccessible(links: IterableOnce[HasNodeAuthLinkProps]) =
+			links.iterator.exists(linkIsAccessible)
+		
 		// Pulls parent node information
 		val parents = node.parentId match {
 			case Some(parentId) => AccessDocumentedApiNode(parentId).bottomToTopIterator.toOptimizedSeq
 			case None => Empty
 		}
-		val nodes = node +: parents
 		
-		// Looks up the authorization that affect this node, either direct or inherited
-		val authOptions = nodes.iterator.map { node => AccessNodeAuthTypeLinks.detailed.active.ofNode(node.id).pull }
-			.find { _.nonEmpty }.getOrElse(Empty)
+		// Looks up the authorization that affect this node, either direct (Right) or inherited (Left)
+		val authOptions = AccessNodeAuthTypeLinks.detailed.active.ofNode(node.id).pull.notEmpty match {
+			case Some(direct) => Right(direct)
+			case None =>
+				Left(parents.iterator
+					.map { node =>
+						AccessDocumentedAuthTokenTypes.all
+							.whereActiveNodeLinks.ofNode(node.id).whereActiveNodeLinks.default
+							.pull
+					}
+					.find { _.nonEmpty }.getOrElse(Empty))
+		}
 		
 		// Case: Authorized to view this node => Pulls and returns node information
-		if (!restricted || authOptions.isEmpty ||
-			authOptions.exists { auth => accessibleTokenTypeIds.contains(auth.authTypeId) })
+		if (!restricted || authOptions.leftOption.exists { _.isEmpty } ||
+			authOptions.mapToSingle { _.exists { tokenType => accessibleTokenTypeIds.contains(tokenType.id) } }(
+				containsAccessible))
 		{
-			// Looks up scope requirements, either direct or inherited
-			val scopeOptions = nodes.iterator.map { node => AccessNodeAuthScopeLinks.active.ofNode(node.id).pull }
-				.find { _.nonEmpty } match
-			{
-				case Some(scopeLinks) =>
-					val additionalLinks = AccessAdditionalNodeAuthScopeRequirements
-						.extendingLinks(scopeLinks.view.map { _.id })
-						.pullAndGroupBy { _.scopeLinkId }
-					val scopeById = AccessDocumentedScopes(
-						scopeLinks.iterator.map { _.scopeId } ++
-							additionalLinks.valuesIterator.flatten.map { _.scopeId })
-						.toMapBy { _.id }
-					
-					scopeLinks.map { link =>
-						DetailedNodeAuthScopeLink(link.id, link.data,
-							scopes = (Iterator.single(link.scopeId) ++
-								additionalLinks(link.id).iterator.map { _.scopeId })
-								.flatMap(scopeById.get).toOptimizedSeq)
+			val nodes = node +: parents
+			
+			// Looks up scope requirements, either direct (Right) or inherited (Left)
+			val scopeOptions = AccessNodeAuthScopeLinks.active.ofNode(node.id).pull.notEmpty match {
+				case Some(directLinks) => Right(AuthDb.completeNodeScopeLinks(directLinks))
+				case None =>
+					parents.iterator.map { node => AccessNodeAuthScopeLinks.active.ofNode(node.id).default.pull }
+						.find { _.nonEmpty } match
+					{
+						case Some(indirectLinks) => Left(AuthDb.completeNodeScopeLinks(indirectLinks))
+						case None => Left(Empty)
 					}
-				
-				case None => Empty
 			}
 			
 			// Pulls path information
 			val pathsPerNode = {
 				val paths = AccessApiNodePaths.active.ofNodes(nodes.view.map { _.id }).pull
-				val params = ModelSchemaDb.pullDetailedModelsUsing { _(paths.iterator.flatMap { _.paramsModelSchemaId }) }
+				val params = ModelSchemaDb
+					.pullDetailedModelsUsing { _(paths.iterator.flatMap { _.paramsModelSchemaId }) }
 				paths.iterator
 					.map { path =>
 						DetailedApiNodePath(path.id, path.data, params = path.paramsModelSchemaId.flatMap(params.get))
@@ -98,8 +105,31 @@ class ApiNodeNode(node: ApiNodeTarget) extends FindById[ApiContext]
 			}
 			
 			// Pulls method implementation information
-			// TODO: Continue
+			val accessImplementations = AccessApiNodeMethodImplementations.active.ofNode(node.id)
+			val methodImplementations = authOptions.rightOption
+				.filter { authLinks => restricted && authLinks.exists { _.method.isDefined } } match
+			{
+				// Case: Only certain methods may be accessible => Limits the pulled information
+				case Some(directAuthLinks) =>
+					val accessibleByDefault = directAuthLinks.iterator.filter { _.isDefault }.nonEmptyIterator match {
+						case Some(defaultLinksIter) => containsAccessible(defaultLinksIter)
+						case None => true
+					}
+					
+					if (accessibleByDefault)
+						accessImplementations.excludingMethods(
+							directAuthLinks.iterator.filterNot(linkIsAccessible).flatMap { _.method }.toSet)
+							.pull
+					else
+						accessImplementations
+							.ofMethods(directAuthLinks.iterator.filter(linkIsAccessible).flatMap { _.method }.toSet)
+							.pull
+					
+				// Case: All methods are accessible => Pulls all information
+				case None => accessImplementations.pull
+			}
 			
+			// TODO: Return API node information
 			???
 		}
 		// Case: This node is not available using the current authorization => 401

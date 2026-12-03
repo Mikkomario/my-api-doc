@@ -1,17 +1,20 @@
 package vf.myapidoc.database.store
 
 import utopia.flow.collection.CollectionExtensions._
-import utopia.flow.collection.immutable.Pair
+import utopia.flow.collection.immutable.{Empty, Pair}
 import utopia.flow.operator.Identity
 import utopia.flow.util.StringExtensions._
 import utopia.vault.database.{Connection, Store}
+import vf.myapidoc.database.access.api.node.auth.scope.AccessAdditionalNodeAuthScopeRequirements
 import vf.myapidoc.database.access.auth.scope.AccessDocumentedScopes
 import vf.myapidoc.database.access.auth.token.AccessDocumentedAuthTokenTypes
 import vf.myapidoc.database.storable.auth.{DocumentedAuthTokenTypeDbModel, DocumentedScopeDbModel}
 import vf.myapidoc.database.value.DocUpdateId
+import vf.myapidoc.model.combined.api.DetailedNodeAuthScopeLink
 import vf.myapidoc.model.enumeration.TokenUseType
 import vf.myapidoc.model.enumeration.TokenUseType.{Basic, Bearer}
 import vf.myapidoc.model.partial.auth.{DocumentedAuthTokenTypeData, DocumentedScopeData}
+import vf.myapidoc.model.stored.api.NodeAuthScopeLink
 import vf.myapidoc.model.stored.auth.DocumentedAuthTokenType
 import vf.myapidoc.util.Common._
 
@@ -61,6 +64,33 @@ object AuthDb
 	
 	
 	// OTHER    ----------------------------
+	
+	/**
+	 * Pulls missing details for API node auth scope links
+	 * @param links Links to complete
+	 * @param connection Implicit DB connection
+	 * @return The specified links, including additional scope requirements and the referenced scopes
+	 */
+	def completeNodeScopeLinks(links: Iterable[NodeAuthScopeLink])(implicit connection: Connection) = {
+		if (links.isEmpty)
+			Empty
+		else {
+			// Pulls additional scope requirements
+			val additionalLinks = AccessAdditionalNodeAuthScopeRequirements.extendingLinks(links.view.map { _.id })
+				.pullAndGroupBy { _.scopeLinkId }
+			// Pulls the referenced scopes
+			val scopeById = AccessDocumentedScopes
+				.apply(links.iterator.map { _.scopeId } ++ additionalLinks.valuesIterator.flatten.map { _.scopeId })
+				.toMapBy { _.id }
+			
+			// Attaches the collected information to the specified links
+			links.map { link =>
+				DetailedNodeAuthScopeLink(link.id, link.data,
+					scopes = (Iterator.single(link.scopeId) ++ additionalLinks(link.id).iterator.map { _.scopeId })
+						.flatMap(scopeById.get).toOptimizedSeq)
+			}
+		}
+	}
 	
 	/**
 	 * Stores token types to the DB

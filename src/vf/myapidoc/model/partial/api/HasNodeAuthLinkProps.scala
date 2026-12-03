@@ -35,6 +35,14 @@ trait HasNodeAuthLinkProps extends HasVersionedDocElementProps with ModelConvert
 	def description: String
 	
 	
+	// COMPUTED ------------------------
+	
+	/**
+	 * @return Whether this link should be applied by default (i.e. unless overridden by method-specific links).
+	 */
+	def isDefault = method.isEmpty
+	
+	
 	// IMPLEMENTED	--------------------
 	
 	override def toModel = 

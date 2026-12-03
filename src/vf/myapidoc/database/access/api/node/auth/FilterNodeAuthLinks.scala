@@ -22,6 +22,14 @@ trait FilterNodeAuthLinks[+Repr] extends FilterVersionedDocElements[Repr]
 	def model: NodeAuthLinkDbProps
 	
 	
+	// COMPUTED --------------------
+	
+	/**
+	 * @return Access to auth type links applied by default (i.e. unless overridden by a specific method-specific link)
+	 */
+	def default = filter(model.method.isNull)
+	
+	
 	// OTHER	--------------------
 	
 	/**
