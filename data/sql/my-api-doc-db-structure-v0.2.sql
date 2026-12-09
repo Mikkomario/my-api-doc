@@ -1,7 +1,7 @@
 -- 
 -- Database structure for my api doc models
 -- Version: v0.2
--- Last generated: 2026-12-01
+-- Last generated: 2026-12-09
 --
 
 CREATE DATABASE IF NOT EXISTS `my_api_doc_db` 
@@ -60,7 +60,7 @@ CREATE TABLE `api_node_group`(
 -- parent_id:          ID of the node that appears directly above/before this node on the path. 
 -- 		None if no parent node appears between this node and the API root.
 -- description:        A description of this API node.
-CREATE TABLE `api_node`(
+CREATE TABLE `documented_api_node`(
 	`id` INT NOT NULL PRIMARY KEY AUTO_INCREMENT, 
 	`original_update_id` INT NOT NULL, 
 	`group_id` INT NOT NULL, 
@@ -69,11 +69,11 @@ CREATE TABLE `api_node`(
 	`removing_update_id` INT, 
 	`parent_id` INT, 
 	`description` VARCHAR(255), 
-	INDEX an_name_no_spaces_idx (`name_no_spaces`), 
-	CONSTRAINT an_du_original_update_ref_fk FOREIGN KEY an_du_original_update_ref_idx (original_update_id) REFERENCES `doc_update`(`id`) ON DELETE CASCADE, 
-	CONSTRAINT an_ang_group_ref_fk FOREIGN KEY an_ang_group_ref_idx (group_id) REFERENCES `api_node_group`(`id`) ON DELETE CASCADE, 
-	CONSTRAINT an_du_removing_update_ref_fk FOREIGN KEY an_du_removing_update_ref_idx (removing_update_id) REFERENCES `doc_update`(`id`) ON DELETE SET NULL, 
-	CONSTRAINT an_an_parent_ref_fk FOREIGN KEY an_an_parent_ref_idx (parent_id) REFERENCES `api_node`(`id`) ON DELETE SET NULL
+	INDEX dan_name_no_spaces_idx (`name_no_spaces`), 
+	CONSTRAINT dan_du_original_update_ref_fk FOREIGN KEY dan_du_original_update_ref_idx (original_update_id) REFERENCES `doc_update`(`id`) ON DELETE CASCADE, 
+	CONSTRAINT dan_ang_group_ref_fk FOREIGN KEY dan_ang_group_ref_idx (group_id) REFERENCES `api_node_group`(`id`) ON DELETE CASCADE, 
+	CONSTRAINT dan_du_removing_update_ref_fk FOREIGN KEY dan_du_removing_update_ref_idx (removing_update_id) REFERENCES `doc_update`(`id`) ON DELETE SET NULL, 
+	CONSTRAINT dan_dan_parent_ref_fk FOREIGN KEY dan_dan_parent_ref_idx (parent_id) REFERENCES `documented_api_node`(`id`) ON DELETE SET NULL
 )Engine=InnoDB DEFAULT CHARACTER SET utf8 DEFAULT COLLATE utf8_general_ci;
 
 -- Describes how a specific HTTP method is implemented in an API node.
@@ -93,7 +93,7 @@ CREATE TABLE `api_node_method_implementation`(
 	`requires_request_body` BOOLEAN NOT NULL DEFAULT FALSE, 
 	INDEX anmi_method_idx (`method`), 
 	CONSTRAINT anmi_du_original_update_ref_fk FOREIGN KEY anmi_du_original_update_ref_idx (original_update_id) REFERENCES `doc_update`(`id`) ON DELETE CASCADE, 
-	CONSTRAINT anmi_an_node_ref_fk FOREIGN KEY anmi_an_node_ref_idx (node_id) REFERENCES `api_node`(`id`) ON DELETE CASCADE, 
+	CONSTRAINT anmi_dan_node_ref_fk FOREIGN KEY anmi_dan_node_ref_idx (node_id) REFERENCES `documented_api_node`(`id`) ON DELETE CASCADE, 
 	CONSTRAINT anmi_du_removing_update_ref_fk FOREIGN KEY anmi_du_removing_update_ref_idx (removing_update_id) REFERENCES `doc_update`(`id`) ON DELETE SET NULL
 )Engine=InnoDB DEFAULT CHARACTER SET utf8 DEFAULT COLLATE utf8_general_ci;
 
@@ -287,7 +287,7 @@ CREATE TABLE `api_node_path`(
 	`params_model_schema_id` INT, 
 	INDEX anp_relative_idx (`relative`), 
 	CONSTRAINT anp_du_original_update_ref_fk FOREIGN KEY anp_du_original_update_ref_idx (original_update_id) REFERENCES `doc_update`(`id`) ON DELETE CASCADE, 
-	CONSTRAINT anp_an_node_ref_fk FOREIGN KEY anp_an_node_ref_idx (node_id) REFERENCES `api_node`(`id`) ON DELETE CASCADE, 
+	CONSTRAINT anp_dan_node_ref_fk FOREIGN KEY anp_dan_node_ref_idx (node_id) REFERENCES `documented_api_node`(`id`) ON DELETE CASCADE, 
 	CONSTRAINT anp_du_removing_update_ref_fk FOREIGN KEY anp_du_removing_update_ref_idx (removing_update_id) REFERENCES `doc_update`(`id`) ON DELETE SET NULL, 
 	CONSTRAINT anp_ms_params_model_schema_ref_fk FOREIGN KEY anp_ms_params_model_schema_ref_idx (params_model_schema_id) REFERENCES `model_schema`(`id`) ON DELETE SET NULL
 )Engine=InnoDB DEFAULT CHARACTER SET utf8 DEFAULT COLLATE utf8_general_ci;
@@ -312,7 +312,7 @@ CREATE TABLE `node_auth_scope_link`(
 	INDEX nasl_scope_id_idx (`scope_id`), 
 	INDEX nasl_method_idx (`method`), 
 	CONSTRAINT nasl_du_original_update_ref_fk FOREIGN KEY nasl_du_original_update_ref_idx (original_update_id) REFERENCES `doc_update`(`id`) ON DELETE CASCADE, 
-	CONSTRAINT nasl_an_node_ref_fk FOREIGN KEY nasl_an_node_ref_idx (node_id) REFERENCES `api_node`(`id`) ON DELETE CASCADE, 
+	CONSTRAINT nasl_dan_node_ref_fk FOREIGN KEY nasl_dan_node_ref_idx (node_id) REFERENCES `documented_api_node`(`id`) ON DELETE CASCADE, 
 	CONSTRAINT nasl_ds_scope_ref_fk FOREIGN KEY nasl_ds_scope_ref_idx (scope_id) REFERENCES `documented_scope`(`id`) ON DELETE CASCADE, 
 	CONSTRAINT nasl_du_removing_update_ref_fk FOREIGN KEY nasl_du_removing_update_ref_idx (removing_update_id) REFERENCES `doc_update`(`id`) ON DELETE SET NULL
 )Engine=InnoDB DEFAULT CHARACTER SET utf8 DEFAULT COLLATE utf8_general_ci;
@@ -336,7 +336,7 @@ CREATE TABLE `node_auth_type_link`(
 	INDEX natl_auth_type_id_idx (`auth_type_id`), 
 	INDEX natl_method_idx (`method`), 
 	CONSTRAINT natl_du_original_update_ref_fk FOREIGN KEY natl_du_original_update_ref_idx (original_update_id) REFERENCES `doc_update`(`id`) ON DELETE CASCADE, 
-	CONSTRAINT natl_an_node_ref_fk FOREIGN KEY natl_an_node_ref_idx (node_id) REFERENCES `api_node`(`id`) ON DELETE CASCADE, 
+	CONSTRAINT natl_dan_node_ref_fk FOREIGN KEY natl_dan_node_ref_idx (node_id) REFERENCES `documented_api_node`(`id`) ON DELETE CASCADE, 
 	CONSTRAINT natl_datt_auth_type_ref_fk FOREIGN KEY natl_datt_auth_type_ref_idx (auth_type_id) REFERENCES `documented_auth_token_type`(`id`) ON DELETE CASCADE, 
 	CONSTRAINT natl_du_removing_update_ref_fk FOREIGN KEY natl_du_removing_update_ref_idx (removing_update_id) REFERENCES `doc_update`(`id`) ON DELETE SET NULL
 )Engine=InnoDB DEFAULT CHARACTER SET utf8 DEFAULT COLLATE utf8_general_ci;

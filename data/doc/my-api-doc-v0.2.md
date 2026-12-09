@@ -1,6 +1,6 @@
 # My Api Doc
 Version: **v0.2**  
-Updated: 2026-12-01
+Updated: 2026-12-09
 
 ## Table of Contents
 - [Enumerations](#enumerations)
@@ -10,12 +10,12 @@ Updated: 2026-12-01
   - [Api](#api)
     - [Additional Node Auth Scope Requirement](#additional-node-auth-scope-requirement)
     - [Api](#api)
-    - [Api Node](#api-node)
     - [Api Node Group](#api-node-group)
     - [Api Node Method Implementation](#api-node-method-implementation)
     - [Api Node Path](#api-node-path)
     - [Body Schema](#body-schema)
     - [Doc Update](#doc-update)
+    - [Documented Api Node](#documented-api-node)
     - [Node Auth Link](#node-auth-link)
     - [Node Auth Scope Link](#node-auth-scope-link)
     - [Node Auth Type Link](#node-auth-type-link)
@@ -86,7 +86,7 @@ Below are listed all classes introduced in My Api Doc, grouped by package and in
 There are a total number of 5 packages and 28 classes
 
 ### Api
-This package contains the following 16 classes: [Additional Node Auth Scope Requirement](#additional-node-auth-scope-requirement), [Api](#api), [Api Node](#api-node), [Api Node Group](#api-node-group), [Api Node Method Implementation](#api-node-method-implementation), [Api Node Path](#api-node-path), [Body Schema](#body-schema), [Doc Update](#doc-update), [Node Auth Link](#node-auth-link), [Node Auth Scope Link](#node-auth-scope-link), [Node Auth Type Link](#node-auth-type-link), [Possible Response Status](#possible-response-status), [Query Parameters Schema Link](#query-parameters-schema-link), [Request Body Schema](#request-body-schema), [Response Body Schema](#response-body-schema), [Versioned Doc Element](#versioned-doc-element)
+This package contains the following 16 classes: [Additional Node Auth Scope Requirement](#additional-node-auth-scope-requirement), [Api](#api), [Api Node Group](#api-node-group), [Api Node Method Implementation](#api-node-method-implementation), [Api Node Path](#api-node-path), [Body Schema](#body-schema), [Doc Update](#doc-update), [Documented Api Node](#documented-api-node), [Node Auth Link](#node-auth-link), [Node Auth Scope Link](#node-auth-scope-link), [Node Auth Type Link](#node-auth-type-link), [Possible Response Status](#possible-response-status), [Query Parameters Schema Link](#query-parameters-schema-link), [Request Body Schema](#request-body-schema), [Response Body Schema](#response-body-schema), [Versioned Doc Element](#versioned-doc-element)
 
 #### Additional Node Auth Scope Requirement
 Links an additional required scope to an auth-scope link
@@ -121,35 +121,6 @@ Api contains the following 2 properties:
 - [Test Url](#test-url).`apiId`
 - [Tests File](#tests-file).`apiId`
 
-#### Api Node
-Represents an individual API node implementation
-
-##### Details
-- Uses **index**: `name_no_spaces`
-
-##### Properties
-Api Node contains the following 7 properties:
-- **Original Update Id** - `originalUpdateId: Int` - ID of the update that introduced this element (version)
-  - Refers to [Doc Update](#doc-update)
-- **Group Id** - `groupId: Int` - ID of the node group this node belongs to
-  - Refers to [Api Node Group](#api-node-group)
-- **Name** - `name: String` - Human-readable name of this node
-- **Name No Spaces** - `nameNoSpaces: String` - A lowercase version of the node name, with no whitespace included. Used for indexing & search.
-- **Removing Update Id** - `removingUpdateId: Option[Int]` - ID of the update that removed or replaced this element (version)
-  - Refers to [Doc Update](#doc-update)
-- **Parent Id** - `parentId: Option[Int]` - ID of the node that appears directly above/before this node on the path. 
-None if no parent node appears between this node and the API root.
-  - Refers to [Api Node](#api-node)
-- **Description** - `description: String` - A description of this API node.
-
-##### Referenced from
-- [Api Node](#api-node).`parentId`
-- [Api Node Method Implementation](#api-node-method-implementation).`nodeId`
-- [Api Node Path](#api-node-path).`nodeId`
-- [Node Auth Link](#node-auth-link).`nodeId`
-- [Node Auth Scope Link](#node-auth-scope-link).`nodeId`
-- [Node Auth Type Link](#node-auth-type-link).`nodeId`
-
 #### Api Node Group
 Defines a group of API nodes
 
@@ -168,7 +139,7 @@ Api Node Group contains the following 5 properties:
 - **Description** - `description: String` - Description of this group's function or theme
 
 ##### Referenced from
-- [Api Node](#api-node).`groupId`
+- [Documented Api Node](#documented-api-node).`groupId`
 
 #### Api Node Method Implementation
 Describes how a specific HTTP method is implemented in an API node.
@@ -181,7 +152,7 @@ Api Node Method Implementation contains the following 6 properties:
 - **Original Update Id** - `originalUpdateId: Int` - ID of the update that introduced this element (version)
   - Refers to [Doc Update](#doc-update)
 - **Node Id** - `nodeId: Int` - ID of the API node that contains this implementation.
-  - Refers to [Api Node](#api-node)
+  - Refers to [Documented Api Node](#documented-api-node)
 - **Removing Update Id** - `removingUpdateId: Option[Int]` - ID of the update that removed or replaced this element (version)
   - Refers to [Doc Update](#doc-update)
 - **Method** - `method: Method` - The implemented method.
@@ -204,7 +175,7 @@ Api Node Path contains the following 5 properties:
 - **Original Update Id** - `originalUpdateId: Int` - ID of the update that introduced this element (version)
   - Refers to [Doc Update](#doc-update)
 - **Node Id** - `nodeId: Int` - ID of the API node at the end of this path
-  - Refers to [Api Node](#api-node)
+  - Refers to [Documented Api Node](#documented-api-node)
 - **Relative** - `relative: String` - This path as a string; Relative to the parent node (if defined) or the API root. 
 May refer to path parameters.
 - **Removing Update Id** - `removingUpdateId: Option[Int]` - ID of the update that removed or replaced this element (version)
@@ -246,8 +217,6 @@ Doc Update contains the following 2 properties:
 ##### Referenced from
 - [Alternative Property Type](#alternative-property-type).`originalUpdateId`
 - [Alternative Property Type](#alternative-property-type).`removingUpdateId`
-- [Api Node](#api-node).`originalUpdateId`
-- [Api Node](#api-node).`removingUpdateId`
 - [Api Node Group](#api-node-group).`originalUpdateId`
 - [Api Node Group](#api-node-group).`removingUpdateId`
 - [Api Node Method Implementation](#api-node-method-implementation).`originalUpdateId`
@@ -256,6 +225,8 @@ Doc Update contains the following 2 properties:
 - [Api Node Path](#api-node-path).`removingUpdateId`
 - [Body Schema](#body-schema).`originalUpdateId`
 - [Body Schema](#body-schema).`removingUpdateId`
+- [Documented Api Node](#documented-api-node).`originalUpdateId`
+- [Documented Api Node](#documented-api-node).`removingUpdateId`
 - [Documented Auth Token Type](#documented-auth-token-type).`originalUpdateId`
 - [Documented Auth Token Type](#documented-auth-token-type).`removingUpdateId`
 - [Documented Scope](#documented-scope).`originalUpdateId`
@@ -284,6 +255,35 @@ Doc Update contains the following 2 properties:
 - [Versioned Doc Element](#versioned-doc-element).`originalUpdateId`
 - [Versioned Doc Element](#versioned-doc-element).`removingUpdateId`
 
+#### Documented Api Node
+Represents an individual API node implementation
+
+##### Details
+- Uses **index**: `name_no_spaces`
+
+##### Properties
+Documented Api Node contains the following 7 properties:
+- **Original Update Id** - `originalUpdateId: Int` - ID of the update that introduced this element (version)
+  - Refers to [Doc Update](#doc-update)
+- **Group Id** - `groupId: Int` - ID of the node group this node belongs to
+  - Refers to [Api Node Group](#api-node-group)
+- **Name** - `name: String` - Human-readable name of this node
+- **Name No Spaces** - `nameNoSpaces: String` - A lowercase version of the node name, with no whitespace included. Used for indexing & search.
+- **Removing Update Id** - `removingUpdateId: Option[Int]` - ID of the update that removed or replaced this element (version)
+  - Refers to [Doc Update](#doc-update)
+- **Parent Id** - `parentId: Option[Int]` - ID of the node that appears directly above/before this node on the path. 
+None if no parent node appears between this node and the API root.
+  - Refers to [Documented Api Node](#documented-api-node)
+- **Description** - `description: String` - A description of this API node.
+
+##### Referenced from
+- [Api Node Method Implementation](#api-node-method-implementation).`nodeId`
+- [Api Node Path](#api-node-path).`nodeId`
+- [Documented Api Node](#documented-api-node).`parentId`
+- [Node Auth Link](#node-auth-link).`nodeId`
+- [Node Auth Scope Link](#node-auth-scope-link).`nodeId`
+- [Node Auth Type Link](#node-auth-type-link).`nodeId`
+
 #### Node Auth Link
 Common trait for links between API nodes and possible authorization requirements
 
@@ -295,7 +295,7 @@ Node Auth Link contains the following 6 properties:
 - **Original Update Id** - `originalUpdateId: Int` - ID of the update that introduced this element (version)
   - Refers to [Doc Update](#doc-update)
 - **Node Id** - `nodeId: Int` - ID of the node that accepts the linked authorization method.
-  - Refers to [Api Node](#api-node)
+  - Refers to [Documented Api Node](#documented-api-node)
 - **Auth Id** - `authId: Int` - ID of the authorization element accepted by the linked node.
 - **Removing Update Id** - `removingUpdateId: Option[Int]` - ID of the update that removed or replaced this element (version)
   - Refers to [Doc Update](#doc-update)
@@ -315,7 +315,7 @@ Node Auth Scope Link contains the following 6 properties:
 - **Original Update Id** - `originalUpdateId: Int` - ID of the update that introduced this element (version)
   - Refers to [Doc Update](#doc-update)
 - **Node Id** - `nodeId: Int` - ID of the node that accepts the linked authorization method.
-  - Refers to [Api Node](#api-node)
+  - Refers to [Documented Api Node](#documented-api-node)
 - **Scope Id** - `scopeId: Int` - ID of the authorization scope required by the linked node.
   - Refers to [Documented Scope](#documented-scope)
 - **Removing Update Id** - `removingUpdateId: Option[Int]` - ID of the update that removed or replaced this element (version)
@@ -338,7 +338,7 @@ Node Auth Type Link contains the following 6 properties:
 - **Original Update Id** - `originalUpdateId: Int` - ID of the update that introduced this element (version)
   - Refers to [Doc Update](#doc-update)
 - **Node Id** - `nodeId: Int` - ID of the node that accepts the linked authorization method.
-  - Refers to [Api Node](#api-node)
+  - Refers to [Documented Api Node](#documented-api-node)
 - **Auth Type Id** - `authTypeId: Int` - ID of the authorization type accepted by the linked node.
   - Refers to [Documented Auth Token Type](#documented-auth-token-type)
 - **Removing Update Id** - `removingUpdateId: Option[Int]` - ID of the update that removed or replaced this element (version)

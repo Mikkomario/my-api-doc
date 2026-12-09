@@ -33,7 +33,7 @@ object MyApiDocTables extends Tables(cPool)
 	/**
 	  * Table that contains api nodes (Represents an individual API node implementation)
 	  */
-	lazy val apiNode = apply("api_node")
+	lazy val apiNode = apply("documented_api_node")
 	
 	/**
 	  * Table that contains api node groups (Defines a group of API nodes)
