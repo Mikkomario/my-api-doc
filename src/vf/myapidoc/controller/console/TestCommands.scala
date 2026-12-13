@@ -186,6 +186,19 @@ object TestCommands
 			}
 		}
 	}
+	private val printAuthorizationC = Command.withoutArguments("context:auth",
+		help = "Prints the currently used authorization token") {
+		testsP.value.foreach { tests =>
+			tests.context.currentAuth match {
+				case Left(Pair(email, password)) => println(s"Using basic authorization: $email & $password")
+				case Right(token) =>
+					if (token.isEmpty)
+						println("No authorization is used at this time")
+					else
+						println(s"Using authorization token: $token")
+			}
+		}
+	}
 	private val resetC = Command.withoutArguments("context:reset",
 		help = "Resets the context to a state matching program startup") {
 		testsP.value.foreach { _.resetContext() }
@@ -199,7 +212,8 @@ object TestCommands
 	 */
 	val pointer = testsP.map[Seq[Command]] { tests =>
 		if (tests.isDefined)
-			Vector(listTestsC, showTestC, runC, evalC, printContextC, listPersistedC, reloadC, resetC, clearC, testC)
+			Vector(listTestsC, showTestC, runC, evalC, printContextC, listPersistedC, printAuthorizationC, reloadC,
+				resetC, clearC, testC)
 		else
 			Single(testC)
 	}

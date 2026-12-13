@@ -209,6 +209,13 @@ class TestContext(apiId: Int, apiName: String, apiRootUrl: String, testsView: Vi
 	def lastResponseBody = _lastResponseBody
 	
 	/**
+	 * @return Currently used authorization method; Either:
+	 *         - Left: Email & password as a pair (basic auth)
+	 *         - Right: A bearer token. Empty if no auth is used.
+	 */
+	def currentAuth = authP.value
+	
+	/**
 	 * @return The current context state, including all context variables
 	 */
 	def currentState = state.immutableCopy
