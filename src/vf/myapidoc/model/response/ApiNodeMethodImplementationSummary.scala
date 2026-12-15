@@ -6,6 +6,7 @@ import utopia.flow.collection.immutable.Empty
 import utopia.flow.generic.model.immutable.Model
 import utopia.flow.generic.model.template.ModelConvertible
 import utopia.flow.generic.casting.ValueConversions._
+import vf.myapidoc.model.stored.auth.DocumentedScope
 
 /**
  * Contains general information about an API node's method implementation.
@@ -19,15 +20,20 @@ import utopia.flow.generic.casting.ValueConversions._
  * @since 15.12.2026, v0.2
  */
 case class ApiNodeMethodImplementationSummary(id: Int, method: Method, authOptions: Seq[NamedItem] = Empty,
-                                              scopeOptions: Seq[Seq[NamedItem]] = Empty, description: String = "")
+                                              scopeOptions: Seq[(Seq[DocumentedScope], String)] = Empty,
+                                              description: String = "")
 	extends ModelConvertible
 {
 	override def toModel: Model = Model.from("id" -> id, "method" -> method.name,
 		"authorization" -> Model.from(
 			"tokens" -> authOptions,
-			"scopes" -> scopeOptions.map { _.oneOrMany match {
-				case Left(only) => only
-				case Right(multiple) => Model.from("required" -> multiple, "type" -> "multiple")
+			"scopes" -> scopeOptions.map { case (scopes, description) => scopes.oneOrMany match {
+				case Left(only) => NamedItem(only.id, only.name, description)
+				case Right(multiple) =>
+					Model.from(
+						"type" -> "multiple",
+						"required" -> multiple.map { scope => NamedItem(scope.id, scope.name) },
+						"description" -> description)
 			} }),
 		"description" -> description)
 }

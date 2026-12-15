@@ -68,7 +68,9 @@ class ApiNodeTarget(nameOrId: Either[(ApiTarget, String), Int]) extends PathTarg
 			// Case: Target defined as a node name => Looks for matching nodes
 			case Left((api, name)) =>
 				api.resolve().divergeMapRight { apiId =>
-					AccessDocumentedApiNodes.active.whereActiveGroups.inApi(apiId).withNameContaining(name).pull.oneOrMany match {
+					AccessDocumentedApiNodes.active.whereActiveGroups.inApi(apiId).withNameContaining(name).pull
+						.oneOrMany match
+					{
 						// Case: Unique match => Returns the node
 						case Left(only) => Right(only)
 						// Case: Multiple matches => Checks for a full match, fails if still ambiguous
