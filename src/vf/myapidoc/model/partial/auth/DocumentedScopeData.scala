@@ -43,8 +43,7 @@ case class DocumentedScopeData(originalUpdateId: Int, apiId: Int, name: String, 
 {
 	// IMPLEMENTED	--------------------
 	
-	override def toModel = super[VersionedDocElementData].toModel ++ Model(Pair("apiId" -> apiId, 
-		"name" -> name))
+	override def toModel = super[VersionedDocElementData].toModel ++ Model(Pair("apiId" -> apiId, "name" -> name))
 	
 	override def copyVersionedDocElement(originalUpdateId: Int, removingUpdateId: Option[Int]) = 
 		copy(originalUpdateId = originalUpdateId, removingUpdateId = removingUpdateId)

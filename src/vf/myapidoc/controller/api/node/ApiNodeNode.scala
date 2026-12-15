@@ -4,9 +4,11 @@ import utopia.access.model.enumeration.Method
 import utopia.access.model.enumeration.Method.Get
 import utopia.access.model.enumeration.Status.Unauthorized
 import utopia.flow.collection.CollectionExtensions._
+import utopia.flow.collection.immutable.tree.ValueTree
 import utopia.flow.collection.immutable.{Empty, Single}
 import utopia.flow.generic.model.immutable.Value
 import utopia.flow.util.EitherExtensions._
+import utopia.flow.util.StringExtensions._
 import utopia.nexus.controller.api.node.{ApiNode, FindById}
 import utopia.nexus.model.response.RequestResult
 import utopia.vault.database.Connection
@@ -20,7 +22,9 @@ import vf.myapidoc.database.access.api.node.path.AccessApiNodePaths
 import vf.myapidoc.database.access.auth.token.AccessDocumentedAuthTokenTypes
 import vf.myapidoc.database.store.{AuthDb, ModelSchemaDb}
 import vf.myapidoc.model.combined.api.DetailedApiNodePath
+import vf.myapidoc.model.combined.schema.DetailedPropertySchema
 import vf.myapidoc.model.partial.api.HasNodeAuthLinkProps
+import vf.myapidoc.model.response.ApiNodeDetails
 import vf.myapidoc.model.stored.api.DocumentedApiNode
 
 /**
@@ -93,8 +97,9 @@ class ApiNodeNode(node: ApiNodeTarget) extends FindById[ApiContext]
 			}
 			
 			// Pulls path information
+			val nodeIds = nodes.map { _.id }
 			val pathsPerNode = {
-				val paths = AccessApiNodePaths.active.ofNodes(nodes.view.map { _.id }).pull
+				val paths = AccessApiNodePaths.active.ofNodes(nodeIds).pull
 				val params = ModelSchemaDb
 					.pullDetailedModelsUsing { _(paths.iterator.flatMap { _.paramsModelSchemaId }) }
 				paths.iterator
@@ -103,6 +108,9 @@ class ApiNodeNode(node: ApiNodeTarget) extends FindById[ApiContext]
 					}
 					.groupToSeqsBy { _.nodeId }
 			}
+			val pathTrees = pathTreesFrom(childToParentNodeIds = nodeIds, nextIndex = nodeIds.size - 1,
+				parent = "", parentParams = Empty, pathsPerNode = pathsPerNode)
+				.toOptimizedSeq
 			
 			// Pulls method implementation information
 			val accessImplementations = AccessApiNodeMethodImplementations.active.ofNode(node.id)
@@ -129,11 +137,38 @@ class ApiNodeNode(node: ApiNodeTarget) extends FindById[ApiContext]
 				case None => accessImplementations.pull
 			}
 			
-			// TODO: Return API node information
-			???
+			// Combines the collected information
+			RequestResult(ApiNodeDetails(id = node.id, groupId = node.groupId, name = node.name,
+				paths = pathTrees.iterator.flatMap { _.leavesIterator }.map { _.value }.toOptimizedSeq,
+				implementations = ???,
+				description = node.description))
 		}
 		// Case: This node is not available using the current authorization => 401
 		else
 			Unauthorized -> "You're not authorized to view this node's documentation"
+	}
+	
+	// Recursively iterates node IDs from right to left
+	private def pathTreesFrom(childToParentNodeIds: Seq[Int], nextIndex: Int, parent: String,
+	                          parentParams: Seq[DetailedPropertySchema],
+	                          pathsPerNode: Map[Int, Iterable[DetailedApiNodePath]]): Iterator[ValueTree[(String, Seq[DetailedPropertySchema])]] =
+	{
+		val isLeaf = nextIndex == 0
+		// Maps each node path separately
+		pathsPerNode.getOrElse(childToParentNodeIds(nextIndex), Empty).iterator.map { local =>
+			// Appends parent data
+			val path = s"$parent${ local.relative.startingWith("/") }"
+			val params = local.params match {
+				case Some(localParams) => parentParams ++ localParams.properties
+				case None => parentParams
+			}
+			// Case: No child nodes => Finishes
+			if (isLeaf)
+				ValueTree(path -> params).withoutChildren
+			// Case: Child nodes => Converts them to tree nodes, also
+			else
+				ValueTree(path -> params)
+					.withChildren(pathTreesFrom(childToParentNodeIds, nextIndex - 1, path, params, pathsPerNode))
+		}
 	}
 }

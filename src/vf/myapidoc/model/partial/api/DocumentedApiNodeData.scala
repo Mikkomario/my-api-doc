@@ -48,7 +48,8 @@ object DocumentedApiNodeData extends FromModelFactoryWithSchema[DocumentedApiNod
   * @since 15.10.2026, v0.1
   */
 case class DocumentedApiNodeData(originalUpdateId: Int, groupId: Int, name: String, nameNoSpaces: String,
-                                 removingUpdateId: Option[Int] = None, parentId: Option[Int] = None, description: String = "")
+                                 removingUpdateId: Option[Int] = None, parentId: Option[Int] = None,
+                                 description: String = "")
 	extends DocumentedApiNodeFactory[DocumentedApiNodeData] with VersionedDocElementData with VersionedDocElementDataLike[DocumentedApiNodeData]
 {
 	// COMPUTED	--------------------
