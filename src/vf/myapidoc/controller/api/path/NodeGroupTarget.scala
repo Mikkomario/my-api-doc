@@ -1,7 +1,7 @@
 package vf.myapidoc.controller.api.path
 
+import utopia.access.model.enumeration.Status.NotFound
 import utopia.flow.collection.CollectionExtensions._
-import utopia.flow.generic.model.immutable.Value
 import utopia.flow.util.EitherExtensions._
 import utopia.flow.view.mutable.async.Volatile
 import utopia.nexus.model.response.RequestResult
@@ -23,12 +23,8 @@ object NodeGroupTarget
 	
 	// OTHER    ------------------------
 	
-	/**
-	 * @param pathValue Targeted request path value (ID or group name)
-	 * @param apiTarget Targeted API
-	 * @return A node group target
-	 */
-	def apply(pathValue: Value)(implicit apiTarget: ApiTarget) = new NodeGroupTarget(pathValue.getIntOrString.swap)
+	def id(groupId: Int) = new NodeGroupTarget(Right(groupId))
+	def named(groupName: String)(implicit api: ApiTarget) = new NodeGroupTarget(Left(api -> groupName))
 	
 	private def idForNameUsing(idsByName: Map[String, Int], name: String) = {
 		val standardizedName = standardizeRef(name)
@@ -38,6 +34,17 @@ object NodeGroupTarget
 			idsByName.findUnique { case (name, _) => name.contains(standardizedName) }.map { _._2 }
 		}
 	}
+	
+	
+	// NESTED   ------------------------
+	
+	private class ApiOfNodeGroupTarget(groupId: Int) extends AbstractPathTarget[Int] with ApiTarget
+	{
+		override protected def _resolve(validate: Boolean)(implicit connection: Connection): Either[RequestResult, Int] =
+			AccessApiNodeGroup(groupId).apiId.pull.toRight {
+				RequestResult(NotFound, s"Invalid API node group ID $groupId")
+			}
+	}
 }
 
 /**
@@ -45,21 +52,35 @@ object NodeGroupTarget
  * @author Mikko Hilpinen
  * @since 01.12.2026, v0.2
  */
-class NodeGroupTarget(nameOrId: Either[String, Int])(implicit val apiTarget: ApiTarget)
-	extends NameOrIdPathTarget(nameOrId)
+class NodeGroupTarget(refOrId: Either[(ApiTarget, String), Int])
+	extends ReferenceOrIdPathTarget[(ApiTarget, String)](refOrId)
 {
+	// ATTRIBUTES   --------------------
+	
+	/**
+	 * A reference to the targeted API
+	 */
+	implicit val api: ApiTarget = refOrId match {
+		case Left((api, _)) => api
+		case Right(groupId) => new ApiOfNodeGroupTarget(groupId)
+	}
+	
+	
 	// IMPLEMENTED  --------------------
 	
 	override protected def targetType: String = "API node group"
 	
+	override protected def refToString(ref: (ApiTarget, String)): String = ref._2
+	
 	// Requires the targeted group to be available in the current API doc version
 	override protected def accessId(id: Int): View = AccessApiNodeGroup(id).active
 	
-	override protected def idForName(name: String)(implicit connection: Connection): Either[RequestResult, Option[Int]] = {
+	override protected def resolveReferencedId(ref: (ApiTarget, String))(implicit connection: Connection): Either[RequestResult, Option[Int]] = {
 		// Resolves the targeted API
-		apiTarget.resolve(validate = true).mapRight { apiId =>
+		ref._1.resolve(validate = true).mapRight { apiId =>
 			// Case: API resolved successfully => Resolves the targeted node group
 			groupIdsByNameCache.mutate { groupIdsByName =>
+				val name = ref._2
 				groupIdsByName.get(apiId) match {
 					// Case: Name-to-ID mapping exists => Uses it to resolve the node group
 					case Some(groupIdByName) => idForNameUsing(groupIdByName, name) -> groupIdsByName

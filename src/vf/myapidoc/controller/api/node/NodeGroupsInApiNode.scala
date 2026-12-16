@@ -18,7 +18,7 @@ import vf.myapidoc.database.access.api.node.group.AccessApiNodeGroups
  * @author Mikko Hilpinen
  * @since 01.12.2026, v0.2
  */
-class NodeGroupsNode(implicit api: ApiTarget) extends FindById[ApiContext]
+class NodeGroupsInApiNode(implicit api: ApiTarget) extends FindById[ApiContext]
 {
 	// ATTRIBUTES   -----------------------
 	
@@ -28,7 +28,12 @@ class NodeGroupsNode(implicit api: ApiTarget) extends FindById[ApiContext]
 	
 	// IMPLEMENTED  -----------------------
 	
-	override protected def find(id: Value): Option[ApiNode[ApiContext]] = Some(new NodeGroupNode(NodeGroupTarget(id)))
+	override protected def find(id: Value): Option[ApiNode[ApiContext]] = id.intOrString
+		.map {
+			case Left(groupId) => NodeGroupTarget.id(groupId)
+			case Right(groupName) => NodeGroupTarget.named(groupName)
+		}
+		.map { new NodeGroupNode(_) }
 	
 	override def apply(method: Method, remainingPath: Seq[String])(implicit context: ApiContext): RequestResult = {
 		context.authorizeForDocAccess { (apiId, accessibleTokenTypeIds, connection, restricted) =>

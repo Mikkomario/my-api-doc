@@ -22,7 +22,8 @@ object ApiNodeTarget
 	
 	// NESTED   -------------------------------
 	
-	private class ApiFromNodeTarget(node: PathTarget[DocumentedApiNode]) extends PathTarget[Int]
+	private class ApiFromNodeTarget(node: AbstractPathTarget[DocumentedApiNode])
+		extends AbstractPathTarget[Int] with ApiTarget
 	{
 		// Pulls the API ID from the node's own reference
 		override protected def _resolve(validate: Boolean)(implicit connection: Connection): Either[RequestResult, Int] =
@@ -39,7 +40,7 @@ object ApiNodeTarget
  * @author Mikko Hilpinen
  * @since 01.12.2026, v0.2
  */
-class ApiNodeTarget(nameOrId: Either[(ApiTarget, String), Int]) extends PathTarget[DocumentedApiNode]
+class ApiNodeTarget(nameOrId: Either[(ApiTarget, String), Int]) extends AbstractPathTarget[DocumentedApiNode]
 {
 	// ATTRIBUTES  ----------------------------
 	

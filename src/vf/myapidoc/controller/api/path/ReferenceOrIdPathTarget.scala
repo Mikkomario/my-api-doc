@@ -12,7 +12,7 @@ import utopia.vault.nosql.view.View
  * @author Mikko Hilpinen
  * @since 01.12.2026, v0.2
  */
-abstract class NameOrIdPathTarget(nameOrId: Either[String, Int]) extends PathTarget[Int]
+abstract class ReferenceOrIdPathTarget[R](nameOrId: Either[R, Int]) extends AbstractPathTarget[Int]
 {
 	// ABSTRACT ------------------------------
 	
@@ -27,25 +27,34 @@ abstract class NameOrIdPathTarget(nameOrId: Either[String, Int]) extends PathTar
 	 */
 	protected def accessId(id: Int): View
 	/**
-	 * @param name Targeted name / identifier
+	 * @param ref Targeted reference
 	 * @param connection Implicit DB connection
 	 * @return Either:
-	 *         - Right: Targeted ID matching that name / identifier. None if no entry matched.
+	 *         - Right: Targeted ID matching that reference. None if no entry matched.
 	 *         - Left: Request failure to send to the client
 	 */
-	protected def idForName(name: String)(implicit connection: Connection): Either[RequestResult, Option[Int]]
+	protected def resolveReferencedId(ref: R)(implicit connection: Connection): Either[RequestResult, Option[Int]]
+	
+	/**
+	 * @param ref A reference
+	 * @return A string representing that reference / this target
+	 */
+	protected def refToString(ref: R): String
 	
 	
 	// IMPLEMENTED  --------------------------
 	
-	override def toString: String = nameOrId.leftOrMap { _.toString }
+	override def toString: String = nameOrId match {
+		case Left(ref) => refToString(ref)
+		case Right(id) => id.toString
+	}
 	
 	override protected def _resolve(validate: Boolean)(implicit connection: Connection): Either[RequestResult, Int] =
 		nameOrId match {
-			// Case: Targeting name => Finds the matching ID. Fails if not found.
-			case Left(name) =>
-				idForName(name).divergeMapRight {
-					_.toRight { RequestResult(NotFound, s"No $targetType matches \"$name\"") }
+			// Case: Targeting a reference => Finds the matching ID. Fails if not found.
+			case Left(ref) =>
+				resolveReferencedId(ref).divergeMapRight {
+					_.toRight { RequestResult(NotFound, s"No $targetType matches \"${ refToString(ref) }\"") }
 				}
 			// Case: Targeting ID => Validates that the ID exists, if requested. Fails if not.
 			case Right(id) =>
