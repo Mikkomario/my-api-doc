@@ -122,15 +122,16 @@ class ApiContext(request: StreamedRequest)
 	 *          1. Targeted API ID
 	 *          1. IDs of the documented token types the client may have access to
 	 *          1. An open DB connection
+	 *          1. Whether access to documentation may be restricted
 	 *
 	 *          Returns the result to send to the client
 	 * @param api Implicit targeted API
 	 * @return Result of 'f', or a failure result if the targeted API couldn't be resolved,
 	 *         or if authorization was lacking.
 	 */
-	def authorizeForDocAccess(f: (Int, Set[Int], Connection, Boolean) => RequestResult)
-	                         (implicit api: ApiTarget) =
-		authorizeForDocAccessUsing { implicit c => api.resolve(validate = true).mapRight { _ -> () } } {
+	def authorizedForDocAccess(f: (Int, Set[Int], Connection, Boolean) => RequestResult)
+	                          (implicit api: ApiTarget) =
+		authorizedForDocAccessUsing { implicit c => api.resolve(validate = true).mapRight { _ -> () } } {
 			(apiId, _, tokenTypeIds, connection, restricted) => f(apiId, tokenTypeIds, connection, restricted) }
 	/**
 	 * Authorizes the client to access API documentation
@@ -148,8 +149,8 @@ class ApiContext(request: StreamedRequest)
 	 * @return Result of 'f', or a failure result if the targeted API couldn't be resolved,
 	 *         or if authorization was lacking.
 	 */
-	def authorizeForDocAccessUsing[A](resolveApiId: Connection => Either[RequestResult, (Int, A)])
-	                                 (f: (Int, A, Set[Int], Connection, Boolean) => RequestResult) =
+	def authorizedForDocAccessUsing[A](resolveApiId: Connection => Either[RequestResult, (Int, A)])
+	                                  (f: (Int, A, Set[Int], Connection, Boolean) => RequestResult) =
 	{
 		// Case: Authorization specified => Validates it
 		if (request.headers.containsBearerAuthorization)

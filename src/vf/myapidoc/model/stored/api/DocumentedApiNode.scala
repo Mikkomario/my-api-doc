@@ -1,5 +1,8 @@
 package vf.myapidoc.model.stored.api
 
+import utopia.flow.collection.immutable.Empty
+import utopia.flow.collection.mutable.iterator.LazyInitIterator
+import utopia.vault.database.Connection
 import utopia.vault.store.StandardStoredFactory
 import vf.myapidoc.database.access.api.node.AccessDocumentedApiNode
 import vf.myapidoc.model.factory.api.DocumentedApiNodeFactoryWrapper
@@ -42,7 +45,7 @@ object DocumentedApiNode extends StandardStoredFactory[DocumentedApiNodeData, Do
 }
 
 /**
-  * Represents a api node that has already been stored in the database. 
+  * Represents an api node that has already been stored in the database.
   * Represents an individual API node implementation
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
@@ -57,5 +60,13 @@ trait DocumentedApiNode
 	  * An access point to this api node in the database
 	  */
 	def access = AccessDocumentedApiNode(id)
+	
+	/**
+	 * @param connection Implicit DB connection
+	 * @return An iterator that yields API nodes in this node's branch.
+	 *         Starts with this node and continues to the direct parent and up towards the API root.
+	 */
+	def bottomToTopIterator(implicit connection: Connection) =
+		Iterator.single(this) ++ data.parentsIterator
 }
 

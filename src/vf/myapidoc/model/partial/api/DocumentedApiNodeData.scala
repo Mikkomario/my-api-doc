@@ -1,11 +1,14 @@
 package vf.myapidoc.model.partial.api
 
-import utopia.flow.collection.immutable.Single
+import utopia.flow.collection.immutable.{Empty, Single}
+import utopia.flow.collection.mutable.iterator.LazyInitIterator
 import utopia.flow.generic.casting.ValueConversions._
 import utopia.flow.generic.factory.FromModelFactoryWithSchema
 import utopia.flow.generic.model.immutable.{Model, ModelDeclaration, PropertyDeclaration}
 import utopia.flow.generic.model.mutable.DataType.{InstantType, IntType, StringType}
 import utopia.flow.generic.model.template.ModelConvertible
+import utopia.vault.database.Connection
+import vf.myapidoc.database.access.api.node.AccessDocumentedApiNode
 import vf.myapidoc.model.factory.api.DocumentedApiNodeFactory
 
 import java.time.Instant
@@ -58,6 +61,16 @@ case class DocumentedApiNodeData(originalUpdateId: Int, groupId: Int, name: Stri
 	  * Whether this node resides under another documented node
 	  */
 	def hasParent = parentId.isDefined
+	
+	/**
+	 * @param connection Implicit DB connection
+	 * @return An iterator that yields this node's parents, starting from the closes parent and going up.
+	 */
+	def parentsIterator(implicit connection: Connection) =
+		parentId match {
+			case Some(parentId) => LazyInitIterator { AccessDocumentedApiNode(parentId).bottomToTopIterator }
+			case None => Iterator.empty
+		}
 	
 	
 	// IMPLEMENTED	--------------------

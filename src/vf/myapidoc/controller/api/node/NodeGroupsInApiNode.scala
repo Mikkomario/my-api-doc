@@ -36,7 +36,7 @@ class NodeGroupsInApiNode(implicit api: ApiTarget) extends FindById[ApiContext]
 		.map { new NodeGroupNode(_) }
 	
 	override def apply(method: Method, remainingPath: Seq[String])(implicit context: ApiContext): RequestResult = {
-		context.authorizeForDocAccess { (apiId, accessibleTokenTypeIds, connection, restricted) =>
+		context.authorizedForDocAccess { (apiId, accessibleTokenTypeIds, connection, restricted) =>
 			implicit val c: Connection = connection
 			// Pulls the accessible node groups
 			val groups = {

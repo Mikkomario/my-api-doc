@@ -102,6 +102,7 @@ object TestContext
  * @author Mikko Hilpinen
  * @since 29.10.2026, v0.1
  */
+// FIXME: The used Gateway instance should ignore Retry-After headers
 class TestContext(apiId: Int, apiName: String, apiRootUrl: String, testsView: View[Iterable[Test]] = View.fixed(Empty),
                   sensitiveApiPropertyNames: Set[String] = Set[String]())
 {

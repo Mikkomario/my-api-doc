@@ -56,6 +56,12 @@ trait FilterNodeAuthLinks[+Repr] extends FilterVersionedDocElements[Repr]
 	  */
 	def forMethods(methods: Iterable[Method]) = 
 		filter(model.method.column.in(methods.map { method => method.name }))
+	/**
+	 * @param method Targeted method
+	 * @return Copy of this access that only targets links that apply to the specified method.
+	 *         Includes the default links.
+	 */
+	def applyingToMethod(method: Method) = filter(model.method <=> method.name || model.method.isNull)
 	
 	/**
 	  * @param nodeId node id to target

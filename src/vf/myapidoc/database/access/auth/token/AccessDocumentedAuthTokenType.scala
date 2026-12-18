@@ -2,6 +2,8 @@ package vf.myapidoc.database.access.auth.token
 
 import utopia.vault.nosql.targeting.columns.HasValues
 import utopia.vault.nosql.targeting.one.{AccessOneDeprecatingRoot, AccessOneWrapper, TargetingOne}
+import vf.myapidoc.database.access.api.node.auth.FilterByNodeAuthTypeLink
+import vf.myapidoc.database.storable.api.NodeAuthTypeLinkDbModel
 import vf.myapidoc.model.stored.auth.DocumentedAuthTokenType
 
 object AccessDocumentedAuthTokenType extends AccessOneDeprecatingRoot[AccessDocumentedAuthTokenType[DocumentedAuthTokenType]]
@@ -23,6 +25,9 @@ case class AccessDocumentedAuthTokenType[A](wrapped: TargetingOne[Option[A]])
 	// ATTRIBUTES	--------------------
 	
 	override lazy val values = AccessDocumentedAuthTokenTypeValue(wrapped)
+	
+	lazy val joinActiveNodeLinks = join(NodeAuthTypeLinkDbModel.toActiveJoin)
+	lazy val whereActiveNodeLinks = FilterByNodeAuthTypeLink(joinActiveNodeLinks)
 	
 	
 	// IMPLEMENTED	--------------------

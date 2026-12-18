@@ -47,7 +47,7 @@ class ApiNodeTarget(nameOrId: Either[(ApiTarget, String), Int]) extends Abstract
 	/**
 	 * A target to this node's API ID
 	 */
-	lazy val api = nameOrId match {
+	implicit val api = nameOrId match {
 		case Left((api, _)) => api
 		case Right(_) => new ApiFromNodeTarget(this)
 	}

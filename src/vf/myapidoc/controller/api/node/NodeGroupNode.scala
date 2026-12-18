@@ -33,7 +33,7 @@ class NodeGroupNode(target: NodeGroupTarget) extends LeafNode[ApiContext]
 	override def apply(method: Method, remainingPath: Seq[String])(implicit context: ApiContext): RequestResult = {
 		import target.api
 		// Authorizes the request
-		context.authorizeForDocAccess { (_, accessibleTokenTypeIds, connection, restrictedAccess) =>
+		context.authorizedForDocAccess { (_, accessibleTokenTypeIds, connection, restrictedAccess) =>
 			implicit val c: Connection = connection
 			// Resolves the targeted node group ID
 			target.resolve(validate = true).leftOrMap { groupId =>

@@ -7,6 +7,7 @@ import utopia.flow.collection.CollectionExtensions._
 import utopia.flow.collection.immutable.tree.ValueTree
 import utopia.flow.collection.immutable.{Empty, Single}
 import utopia.flow.generic.model.immutable.Value
+import utopia.flow.operator.equality.EqualsExtensions._
 import utopia.flow.util.EitherExtensions._
 import utopia.flow.util.StringExtensions._
 import utopia.nexus.controller.api.node.{ApiNode, FindById}
@@ -38,11 +39,13 @@ class ApiNodeNode(node: ApiNodeTarget) extends FindById[ApiContext]
 	override def name: String = node.toString
 	override def allowedMethods: Iterable[Method] = Single(Get)
 	
-	// TODO: Implement method implementation access
-	override protected def find(id: Value): Option[ApiNode[ApiContext]] = ???
+	// Provides access to method implementation documentation
+	override protected def find(id: Value): Option[ApiNode[ApiContext]] = id.string.flatMap { methodName =>
+		Method.values.find { _.name ~== methodName }.map { new MethodImplementationNode(_)(node) }
+	}
 	
 	override def apply(method: Method, remainingPath: Seq[String])(implicit context: ApiContext): RequestResult =
-		context.authorizeForDocAccessUsing { implicit c => node.api.resolve(validate = true).mapRight { _ -> () } } {
+		context.authorizedForDocAccessUsing { implicit c => node.api.resolve(validate = true).mapRight { _ -> () } } {
 			(_, _, accessibleTokenTypeIds, connection, restricted) =>
 				implicit val c: Connection = connection
 				node.resolve().leftOrMap { completeNode(_, accessibleTokenTypeIds, restricted) }
