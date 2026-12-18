@@ -3,8 +3,10 @@ package vf.myapidoc.database.access.schema.prop
 import utopia.vault.nosql.targeting.columns.{AccessManyColumns, HasValues}
 import utopia.vault.nosql.targeting.many._
 import utopia.vault.nosql.targeting.one.TargetingOne
+import vf.myapidoc.database.access.api.node.path.FilterByApiNodePath
 import vf.myapidoc.database.access.schema.model.FilterByModelSchema
 import vf.myapidoc.database.reader.schema.PropertySchemaDbReader
+import vf.myapidoc.database.storable.api.ApiNodePathDbModel
 import vf.myapidoc.database.storable.schema.{ModelSchemaDbModel, PropertySchemaDbModel}
 import vf.myapidoc.model.stored.schema.PropertySchema
 
@@ -40,6 +42,9 @@ abstract class AccessPropertySchemas[A, +Repr <: TargetingManyLike[_, Repr, _]](
 	
 	lazy val joinActiveModels = join(ModelSchemaDbModel.toActiveJoin)
 	lazy val whereActiveModels = FilterByModelSchema(joinActiveModels)
+	
+	lazy val joinActiveUsePaths = joinActiveModels.join(ApiNodePathDbModel.toActiveJoin)
+	lazy val whereActiveUsePaths = FilterByApiNodePath(joinActiveUsePaths)
 }
 
 /**

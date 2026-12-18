@@ -1,8 +1,7 @@
 package vf.myapidoc.model.combined.api
 
-import utopia.flow.collection.immutable.{Empty, Single}
 import utopia.flow.generic.casting.ValueConversions._
-import utopia.flow.generic.model.immutable.{Constant, Model, Value}
+import utopia.flow.generic.model.immutable.{Constant, Model}
 import vf.myapidoc.model.combined.schema.DetailedModelSchema
 import vf.myapidoc.model.factory.api.ResponseBodySchemaFactoryWrapper
 import vf.myapidoc.model.partial.api.ResponseBodySchemaData
@@ -27,16 +26,7 @@ case class DetailedResponseBodySchema(id: Int, data: ResponseBodySchemaData,
 		with ClientModelConvertible
 {
 	override def toModel = super.toModel + Constant("content", modelType)
-	override def toClientModel: Model = {
-		val base = Model(Vector.concat[(String, Value)](
-			Single("type" -> data.dataType.name),
-			if (data.isArray) Single("array" -> true) else Empty
-		))
-		modelType match {
-			case Some(content) => base ++ content.toClientModel
-			case None => base
-		}
-	}
+	override def toClientModel: Model = data.toClientModelWithContent(modelType.map { _.toClientModel })
 	
 	override def withId(id: Int): DetailedResponseBodySchema = copy(id = id)
 	override def wrap(factory: ResponseBodySchemaData): DetailedResponseBodySchema = copy(data = factory)

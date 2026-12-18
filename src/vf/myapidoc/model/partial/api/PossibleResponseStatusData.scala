@@ -1,15 +1,12 @@
 package vf.myapidoc.model.partial.api
 
-import utopia.flow.collection.immutable.Single
+import utopia.flow.collection.immutable.{Empty, Single}
 import utopia.flow.generic.casting.ValueConversions._
 import utopia.flow.generic.factory.FromModelFactoryWithSchema
-import utopia.flow.generic.model.immutable.{Model, ModelDeclaration, PropertyDeclaration}
-import utopia.flow.generic.model.mutable.DataType.{BooleanType, InstantType, IntType, StringType}
-import utopia.flow.generic.model.template.ModelConvertible
+import utopia.flow.generic.model.immutable.{Model, ModelDeclaration, PropertyDeclaration, Value}
+import utopia.flow.generic.model.mutable.DataType.{BooleanType, IntType, StringType}
 import utopia.flow.util.UncertainBoolean
 import vf.myapidoc.model.factory.api.PossibleResponseStatusFactory
-
-import java.time.Instant
 
 object PossibleResponseStatusData extends FromModelFactoryWithSchema[PossibleResponseStatusData]
 {
@@ -60,7 +57,25 @@ case class PossibleResponseStatusData(originalUpdateId: Int, implementationId: I
 	
 	override def withDescription(description: String) = copy(description = description)
 	override def withHasBody(hasBody: UncertainBoolean) = copy(hasBody = hasBody)
-	override def withImplementationId(implementationId: Int) = copy(implementationId = implementationId)
+	override def withImplementationId(implementationId: Int) =
+		copy(implementationId = implementationId)
 	override def withStatusCode(statusCode: Int) = copy(statusCode = statusCode)
+	
+	
+	// OTHER    ------------------------
+	
+	/**
+	 * @param body This response's body representation
+	 * @return A client-friendly (JSON) object based on this response schema
+	 */
+	def toClientModelWithBody(body: Option[Model]): Model = Model
+		.apply(Vector.concat(
+			Single("status" -> statusCode),
+			if (hasBody.isCertainlyFalse) Single("empty" -> true) else Empty,
+			if (body.isEmpty && hasBody.isCertainlyTrue) Single("empty" -> false) else Empty,
+			Single("description" -> description),
+			body.map[(String, Value)] { "body" -> _ }
+		))
+		.withoutEmptyValues
 }
 

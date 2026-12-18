@@ -1,9 +1,9 @@
 package vf.myapidoc.model.partial.api
 
-import utopia.flow.collection.immutable.{Pair, Single}
+import utopia.flow.collection.immutable.{Empty, Pair, Single}
 import utopia.flow.generic.casting.ValueConversions._
 import utopia.flow.generic.factory.FromModelFactoryWithSchema
-import utopia.flow.generic.model.immutable.{Model, ModelDeclaration, PropertyDeclaration}
+import utopia.flow.generic.model.immutable.{Model, ModelDeclaration, PropertyDeclaration, Value}
 import utopia.flow.generic.model.mutable.DataType.{BooleanType, InstantType, IntType, StringType}
 import vf.myapidoc.model.enumeration.PropertyType
 import vf.myapidoc.model.enumeration.PropertyType.AnyProp
@@ -76,5 +76,21 @@ case class RequestBodySchemaData(originalUpdateId: Int, implementationId: Int, r
 	override def withDescription(description: String) = copy(description = description)
 	override def withImplementationId(implementationId: Int) = copy(implementationId = implementationId)
 	override def withIsArray(isArray: Boolean) = copy(isArray = isArray)
+	
+	
+	// OTHER    -----------------------
+	
+	/**
+	 * Converts this object into a client-friednly (JSON) model
+	 * @param content A representation of the wrapped model type. Empty if not applicable.
+	 * @return A model that represents this request body schema
+	 */
+	def toClientModelWithContent(content: Value) = Model
+		.apply(Vector.concat(
+			Vector("contentType" -> customContentType, "type" -> dataType.name),
+			if (isArray) Single("array" -> true) else Empty,
+			Pair("content" -> content, "description" -> description)
+		))
+		.withoutEmptyValues
 }
 

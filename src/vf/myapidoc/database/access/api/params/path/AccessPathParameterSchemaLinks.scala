@@ -42,7 +42,7 @@ abstract class AccessPathParameterSchemaLinks[A, +Repr <: TargetingManyLike[_, R
 	
 	override lazy val values = AccessPathParametersSchemaLinkValues(wrapped)
 	
-	lazy val joinNodes = join(MyApiDocTables.apiNode)
+	lazy val joinNodes = join(MyApiDocTables.documentedApiNode)
 	lazy val whereNodes = FilterByDocumentedApiNode(joinNodes)
 	
 	lazy val joinActiveNodes = {

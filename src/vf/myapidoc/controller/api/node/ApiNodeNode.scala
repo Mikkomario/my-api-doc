@@ -14,7 +14,7 @@ import utopia.nexus.controller.api.node.{ApiNode, FindById}
 import utopia.nexus.model.response.RequestResult
 import utopia.vault.database.Connection
 import vf.myapidoc.controller.api.ApiContext
-import vf.myapidoc.controller.api.path.ApiNodeTarget
+import vf.myapidoc.controller.api.path.{ApiNodeTarget, MethodImplementationTarget}
 import vf.myapidoc.database.access.api.node.AccessDocumentedApiNode
 import vf.myapidoc.database.access.api.node.auth.AccessNodeAuthTypeLinks
 import vf.myapidoc.database.access.api.node.auth.scope.AccessNodeAuthScopeLinks
@@ -41,7 +41,9 @@ class ApiNodeNode(node: ApiNodeTarget) extends FindById[ApiContext]
 	
 	// Provides access to method implementation documentation
 	override protected def find(id: Value): Option[ApiNode[ApiContext]] = id.string.flatMap { methodName =>
-		Method.values.find { _.name ~== methodName }.map { new MethodImplementationNode(_)(node) }
+		Method.values.find { _.name ~== methodName }.map { method =>
+			new MethodImplementationNode(MethodImplementationTarget.ofMethod(method)(node))
+		}
 	}
 	
 	override def apply(method: Method, remainingPath: Seq[String])(implicit context: ApiContext): RequestResult =

@@ -1,7 +1,5 @@
 package vf.myapidoc.model.combined.api
 
-import utopia.flow.collection.CollectionExtensions._
-import utopia.flow.collection.immutable.{Empty, Single}
 import utopia.flow.generic.casting.ValueConversions._
 import utopia.flow.generic.model.immutable.{Constant, Model, Value}
 import vf.myapidoc.model.combined.schema.DetailedModelSchema
@@ -27,14 +25,10 @@ case class DetailedRequestBodySchema(id: Int, data: RequestBodySchemaData, model
 		with ClientModelConvertible
 {
 	override def toModel = super.toModel + Constant("content", modelType)
-	override def toClientModel: Model = Model
-		.apply(Vector.concat(
-			Vector("contentType" -> data.customContentType, "type" -> data.dataType.name),
-			if (data.isArray) Single("array" -> true) else Empty,
-			modelType.map { m => "content" -> (m.toClientModel: Value) }.emptyOrSingle,
-			Single("description" -> data.description)
-		))
-		.withoutEmptyValues
+	override def toClientModel: Model = data.toClientModelWithContent(modelType match {
+		case Some(contentType) => contentType.toClientModel: Value
+		case None => Value.empty
+	})
 	
 	override def wrap(factory: RequestBodySchemaData): DetailedRequestBodySchema = copy(data = factory)
 	override def withId(id: Int): DetailedRequestBodySchema = copy(id = id)

@@ -2,7 +2,7 @@ package vf.myapidoc.model.combined.schema
 
 import utopia.flow.collection.immutable.{Empty, Single}
 import utopia.flow.generic.casting.ValueConversions._
-import utopia.flow.generic.model.immutable.{Constant, Model}
+import utopia.flow.generic.model.immutable.{Constant, Model, Value}
 import vf.myapidoc.model.partial.schema.ModelSchemaData
 import vf.myapidoc.model.stored.schema.ModelSchema
 import vf.myapidoc.model.template.ClientModelConvertible
@@ -54,10 +54,23 @@ case class DetailedModelSchema(id: Int, data: ModelSchemaData, properties: Seq[D
 	// IMPLEMENTED  ------------------------
 	
 	override def toModel = super.toModel + Constant("properties", properties)
-	override def toClientModel: Model = Model.from("name" -> data.name, "description" -> data.description,
-		"properties" -> properties.map { _.toClientModel })
-		.withoutEmptyValues
+	override def toClientModel: Model = _toModel { _.toClientModel }
 	
 	override def withId(id: Int) = copy(id = id)
 	override def wrap(factory: ModelSchemaData): DetailedModelSchema = copy(data = factory)
+	
+	
+	// OTHER    ----------------------------
+	
+	/**
+	 * @param examplesPerProp A map that contains property value examples.
+	 *                        Keys are property IDs and values are examples (many-to-one)
+	 * @return A model describing this schema
+	 */
+	def toClientModelWithExamples(examplesPerProp: Map[Int, Seq[Value]]): Model =
+		_toModel { _.toClientModelWithExamples(examplesPerProp) }
+	
+	private def _toModel(propToModel: DetailedPropertySchema => Model): Model =
+		Model.from("name" -> data.name, "description" -> data.description, "properties" -> properties.map(propToModel))
+		.withoutEmptyValues
 }

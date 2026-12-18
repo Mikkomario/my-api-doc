@@ -5,11 +5,10 @@ import utopia.flow.collection.immutable.{Empty, Single}
 import utopia.flow.generic.casting.ValueConversions._
 import utopia.flow.generic.factory.FromModelFactoryWithSchema
 import utopia.flow.generic.model.immutable.{Model, ModelDeclaration, PropertyDeclaration}
-import utopia.flow.generic.model.mutable.DataType.{AnyType, BooleanType, InstantType, IntType, StringType}
+import utopia.flow.generic.model.mutable.DataType.{AnyType, BooleanType, IntType, StringType}
 import utopia.flow.generic.model.template.ModelConvertible
+import vf.myapidoc.database.access.api.node.AccessDocumentedApiNode
 import vf.myapidoc.model.factory.api.ApiNodeMethodImplementationFactory
-
-import java.time.Instant
 
 object ApiNodeMethodImplementationData extends FromModelFactoryWithSchema[ApiNodeMethodImplementationData]
 {
@@ -49,6 +48,14 @@ case class ApiNodeMethodImplementationData(originalUpdateId: Int, nodeId: Int, r
 	extends ApiNodeMethodImplementationFactory[ApiNodeMethodImplementationData] with VersionedDocElementData 
 		with VersionedDocElementDataLike[ApiNodeMethodImplementationData] with ModelConvertible
 {
+	// COMPUTED ------------------------
+	
+	/**
+	 * @return Access to the API node to which this implementation belongs
+	 */
+	def accessNode = AccessDocumentedApiNode(nodeId)
+	
+	
 	// IMPLEMENTED	--------------------
 	
 	override def toModel = super[VersionedDocElementData].toModel ++ Model(Vector("nodeId" -> nodeId,

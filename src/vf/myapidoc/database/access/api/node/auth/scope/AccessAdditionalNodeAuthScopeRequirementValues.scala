@@ -39,7 +39,7 @@ case class AccessAdditionalNodeAuthScopeRequirementValues(access: AccessManyColu
 	 * @param connection Implicit DB connection
 	 * @return A map where keys are scope link IDs and values are additional required scope IDs (many-to-one)
 	 */
-	def scopeIdsPerLinkId(implicit connection: Connection) =
+	def scopeIdsPerLink(implicit connection: Connection) =
 		access.toMultiMap(model.scopeLinkId, model.scopeId, includeDefault = true) { _.getInt } { _.map { _.getInt } }
 }
 

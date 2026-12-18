@@ -89,7 +89,7 @@ object ApiDocDb
 		}
 		
 		val additionalScopeLinks = AccessAdditionalNodeAuthScopeRequirements.whereActiveNodeGroups.inApi(apiId)
-			.scopeIdsPerLinkId
+			.scopeIdsPerLink
 		val scopeLinksPerNode = AccessNodeAuthScopeLinks.active.whereActiveNodeGroups.inApi(apiId).stream {
 			linksIter =>
 				linksIter

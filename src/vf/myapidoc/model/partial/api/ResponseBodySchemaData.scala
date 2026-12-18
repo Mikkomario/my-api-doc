@@ -1,9 +1,9 @@
 package vf.myapidoc.model.partial.api
 
-import utopia.flow.collection.immutable.Single
+import utopia.flow.collection.immutable.{Empty, Single}
 import utopia.flow.generic.casting.ValueConversions._
 import utopia.flow.generic.factory.{FromModelFactory, FromModelFactoryWithSchema}
-import utopia.flow.generic.model.immutable.{Model, ModelDeclaration, PropertyDeclaration}
+import utopia.flow.generic.model.immutable.{Model, ModelDeclaration, PropertyDeclaration, Value}
 import utopia.flow.generic.model.mutable.DataType.{BooleanType, InstantType, IntType}
 import utopia.flow.generic.model.template.HasPropertiesLike.HasProperties
 import vf.myapidoc.model.enumeration.PropertyType
@@ -63,5 +63,23 @@ case class ResponseBodySchemaData(originalUpdateId: Int, statusId: Int, removing
 			dataType = dataType, modelTypeId = modelTypeId, isArray = isArray)
 	
 	override def withStatusId(statusId: Int) = copy(statusId = statusId)
+	
+	
+	// OTHER    ------------------------
+	
+	/**
+	 * @param content A model representing this response body's content model schema. None if not applicable.
+	 * @return A client-friendly (JSON) model representation of this response body
+	 */
+	def toClientModelWithContent(content: Option[Model]): Model = {
+		val base = Model(Vector.concat[(String, Value)](
+			Single("type" -> dataType.name),
+			if (isArray) Single("array" -> true) else Empty
+		))
+		content match {
+			case Some(content) => base ++ content
+			case None => base
+		}
+	}
 }
 

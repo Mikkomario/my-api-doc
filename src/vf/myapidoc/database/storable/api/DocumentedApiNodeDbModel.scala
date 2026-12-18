@@ -53,7 +53,7 @@ object DocumentedApiNodeDbModel
 	
 	// IMPLEMENTED	--------------------
 	
-	override def table = MyApiDocTables.apiNode
+	override def table = MyApiDocTables.documentedApiNode
 	
 	override def apply(data: DocumentedApiNodeData): DocumentedApiNodeDbModel =
 		apply(None, Some(data.originalUpdateId), Some(data.groupId), data.name, data.nameNoSpaces, 

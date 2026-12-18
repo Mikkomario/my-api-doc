@@ -1,7 +1,8 @@
 package vf.myapidoc.database.access.schema.model
 
 import utopia.flow.generic.casting.ValueConversions._
-import utopia.vault.nosql.view.{NullDeprecatableView, TimelineView}
+import utopia.vault.model.immutable.Column
+import utopia.vault.nosql.template.IntIndexFilterable
 import utopia.vault.sql.Condition
 import vf.myapidoc.database.access.api.update.FilterVersionedDocElements
 import vf.myapidoc.database.storable.schema.ModelSchemaDbModel
@@ -11,14 +12,9 @@ import vf.myapidoc.database.storable.schema.ModelSchemaDbModel
   * @author Mikko Hilpinen
   * @since 15.10.2026, v0.1
   */
-trait FilterModelSchemas[+Repr] extends FilterVersionedDocElements[Repr]
+trait FilterModelSchemas[+Repr] extends FilterVersionedDocElements[Repr] with IntIndexFilterable[Repr]
 {
 	// COMPUTED	--------------------
-	
-	/**
-	  * Model that defines model schema database properties
-	  */
-	def model = ModelSchemaDbModel
 	
 	/**
 	  * Access limited to named models
@@ -28,6 +24,16 @@ trait FilterModelSchemas[+Repr] extends FilterVersionedDocElements[Repr]
 	  * Access limited to nameless models
 	  */
 	def nameless = filter(model.name.isNull)
+	
+	
+	// IMPLEMENTED  ----------------
+	
+	/**
+	 * Model that defines model schema database properties
+	 */
+	override def model = ModelSchemaDbModel
+	
+	override protected def idColumn: Column = model.id
 	
 	
 	// OTHER	--------------------

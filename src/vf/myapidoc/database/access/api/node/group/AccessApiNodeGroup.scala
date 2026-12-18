@@ -2,6 +2,8 @@ package vf.myapidoc.database.access.api.node.group
 
 import utopia.vault.nosql.targeting.columns.HasValues
 import utopia.vault.nosql.targeting.one.{AccessOneDeprecatingRoot, AccessOneWrapper, TargetingOne}
+import vf.myapidoc.database.MyApiDocTables
+import vf.myapidoc.database.access.api.node.impl.FilterByApiNodeMethodImplementation
 import vf.myapidoc.model.stored.api.ApiNodeGroup
 
 object AccessApiNodeGroup 
@@ -24,6 +26,10 @@ case class AccessApiNodeGroup[A](wrapped: TargetingOne[Option[A]])
 	// ATTRIBUTES	--------------------
 	
 	override lazy val values = AccessApiNodeGroupValue(wrapped)
+	
+	lazy val joinNodeMethodImplementations =
+		join(MyApiDocTables.documentedApiNode, MyApiDocTables.apiNodeMethodImplementation)
+	lazy val whereNodeMethodImplementations = FilterByApiNodeMethodImplementation(joinNodeMethodImplementations)
 	
 	
 	// IMPLEMENTED	--------------------

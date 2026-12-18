@@ -37,8 +37,7 @@ object ExampleResponseData extends FromModelFactoryWithSchema[ExampleResponseDat
 /**
   * Represents a response received from a tested API
   * @param testedApiVersionId ID of the tested API (document) version
-  * @param statusId           ID of the response (status) documentation entry that matches the 
-  *                           received response
+  * @param statusId           ID of the response (status) documentation entry that matches the received response
   * @param relativeFilePath   Path to the file where the response body is stored. Relative to the examples -directory.
   * @param created            Time when this example response was added to the database
   * @author Mikko Hilpinen
