@@ -21,6 +21,7 @@ import scala.util.{Failure, Success}
  * @author Mikko Hilpinen
  * @since 28.10.2026, v0.1
  */
+@deprecated("Deprecated for removal. Please use SetupDbAccess from Vault instead", "0.2")
 object SetupDb
 {
 	// ATTRIBUTES    -----------------------------

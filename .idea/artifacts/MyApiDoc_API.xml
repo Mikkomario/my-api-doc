@@ -21,6 +21,7 @@
           <element id="library" level="project" name="httpclient" />
           <element id="library" level="project" name="mariadb-java-client" />
         </element>
+        <element id="file-copy" path="$PROJECT_DIR$/data/web.xml" />
       </element>
     </root>
   </artifact>
