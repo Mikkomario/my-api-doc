@@ -17,6 +17,7 @@ import utopia.scribe.core.controller.logging.Scribe
 import utopia.scribe.core.model.enumeration.Severity.Recoverable
 import utopia.scribe.core.util.logging.ScribeTryExtensions._
 import vf.myapidoc.controller.doc.DocParser
+import vf.myapidoc.database.access.api.AccessApis
 import vf.myapidoc.database.store.ApiDocDb
 import vf.myapidoc.model.cached.doc.{NewApiNodeGroup, NewNamedModel}
 import vf.myapidoc.model.combined.api.{DetailedApi, DetailedApiNode}
@@ -39,12 +40,12 @@ object DocCommands extends Extender[(String, Seq[Command])]
 	
 	private val writeC = Command("write", help = "Writes API documentation to NDJSON files")(
 		ArgumentSchema("api-name", "name", help = "Name of the targeted API", defaultDescription = "Select")) { args =>
-		cPool.logging { implicit c => resolveApi(args("api-name")) }.flatten.foreach(writeApiDoc)
+		cPool.logging { implicit c => resolveDetailedApi(args("api-name")) }.flatten.foreach(writeApiDoc)
 	}
 	/**
 	 * A console command for updating API documentation from md files.
 	 */
-	private val update = Command("update", help = "Updates API documentation")(
+	private val updateC = Command("update", help = "Updates API documentation")(
 		ArgumentSchema("api-name", "name", help = "Name of the API", defaultDescription = "Requested"),
 		ArgumentSchema("api-directory", "dir", help = "Directory that contains the API documentation",
 			defaultDescription = "Requested")) {
@@ -116,11 +117,29 @@ object DocCommands extends Extender[(String, Seq[Command])]
 					}
 				}
 	}
+	/**
+	 * Makes a specific API the default API
+	 */
+	private val setDefaultC = Command("default:api:set", help = "Specifies the default API")(
+		ArgumentSchema("api-name", "api", help = "Name of the API to set as default", defaultDescription = "Selected")) {
+		args =>
+			cPool.logging { implicit c =>
+				resolveApi(args("api-name")).foreach { api =>
+					if (api.isDefault)
+						println(s"${ api.name } is already the default API")
+					else {
+						AccessApis.root.areDefaults.set(false)
+						api.access.isDefault.set(true)
+						println(s"${ api.name } is now the default API")
+					}
+				}
+			}
+	}
 	
 	
 	// IMPLEMENTED  ---------------------
 	
-	override def wrapped: (String, Seq[Command]) = "doc" -> Pair(writeC, update)
+	override def wrapped: (String, Seq[Command]) = "doc" -> Vector(writeC, updateC, setDefaultC)
 	
 	
 	// OTHER    -------------------------

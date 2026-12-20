@@ -61,7 +61,7 @@ object TestCommands
 			//      3. Path to the tests file
 			cPool
 				.logging { implicit c =>
-					resolveApi(args("api-name")).flatMap { api =>
+					resolveDetailedApi(args("api-name")).flatMap { api =>
 						resolveRootUrl(api, args("api-path")).flatMap { url =>
 							resolveTestsPath(api.id, args("tests-path")).map { (api, url, _) }
 						}
