@@ -3,7 +3,7 @@ package vf.myapidoc.database.access.api
 import utopia.vault.nosql.view.{FilterableView, FilterableViewWrapper}
 
 /**
-  * An interface which provides api -based filtering for other types of access points.
+  * An interface that provides api -based filtering for other types of access points.
   * @param wrapped Wrapped access point. Expected to include api.
   * @tparam A Type of the wrapped access class
   * @author Mikko Hilpinen

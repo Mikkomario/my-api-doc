@@ -27,6 +27,19 @@ trait FilterApis[+Repr] extends TimelineView[Repr]
 	// OTHER	--------------------
 	
 	/**
+	  * @param areDefaults Targeted are defaults
+	  * @return Copy of this access point that only includes apis where is default is within the specified 
+	  * value set
+	  */
+	def withAreDefaults(areDefaults: Iterable[Boolean]) = filter(model.isDefault.column.in(areDefaults))
+	
+	/**
+	  * @param isDefault is default to target
+	  * @return Copy of this access point that only includes apis with the specified is default
+	  */
+	def withIsDefault(isDefault: Boolean) = filter(model.isDefault.column <=> isDefault)
+	
+	/**
 	  * @param name name to target
 	  * @return Copy of this access point that only includes apis with the specified name
 	  */

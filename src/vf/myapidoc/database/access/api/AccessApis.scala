@@ -3,6 +3,7 @@ package vf.myapidoc.database.access.api
 import utopia.vault.database.value.LazyDbValue
 import utopia.vault.nosql.targeting.columns.{AccessManyColumns, HasValues}
 import utopia.vault.nosql.targeting.many._
+import utopia.vault.nosql.targeting.many.{AccessManyRoot, AccessRowsWrapper, AccessWrapper, TargetingMany, TargetingManyLike, TargetingManyRows, TargetingTimeline, WrapOneToManyAccess, WrapRowAccess}
 import utopia.vault.nosql.targeting.one.TargetingOne
 import vf.myapidoc.database.reader.api.ApiDbReader
 import vf.myapidoc.model.stored.api.Api
@@ -22,15 +23,16 @@ object AccessApis
 	// IMPLEMENTED	--------------------
 	
 	override def apply[A](access: TargetingManyRows[A]) = AccessApiRows(access)
+	
 	override def apply[A](access: TargetingMany[A]) = AccessCombinedApis(access)
 	
 	
-	// OTHER    ------------------------
+	// OTHER	--------------------
 	
 	/**
-	 * @param name An API name
-	 * @return A lazily resolved ID of the API matching that name
-	 */
+	  * @param name An API name
+	  * @return A lazily resolved ID of the API matching that name
+	  */
 	def idForName(name: String) = nameToIdCache.map { _.get(standardizeRef(name)) }
 }
 
@@ -61,6 +63,7 @@ case class AccessApiRows[A](wrapped: TargetingManyRows[A])
 	override def self = this
 	
 	override protected def wrap(newTarget: TargetingManyRows[A]) = AccessApiRows(newTarget)
+	
 	override protected def wrapUniqueTarget(target: TargetingOne[Option[A]]) = AccessApi(target)
 }
 
@@ -79,6 +82,7 @@ case class AccessCombinedApis[A](wrapped: TargetingMany[A])
 	override def self = this
 	
 	override protected def wrap(newTarget: TargetingMany[A]) = AccessCombinedApis(newTarget)
+	
 	override protected def wrapUniqueTarget(target: TargetingOne[Option[A]]) = AccessApi(target)
 }
 

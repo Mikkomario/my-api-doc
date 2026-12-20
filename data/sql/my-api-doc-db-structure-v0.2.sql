@@ -1,7 +1,7 @@
 -- 
 -- Database structure for my api doc models
 -- Version: v0.2
--- Last generated: 2026-12-09
+-- Last generated: 2026-12-20
 --
 
 CREATE DATABASE IF NOT EXISTS `my_api_doc_db` 
@@ -11,14 +11,17 @@ USE `my_api_doc_db`;
 --	Api	----------
 
 -- Represents a documented API
--- name:    (Human readable) name of this API
--- created: Time when this api was added to the database
+-- name:       (Human readable) name of this API
+-- created:    Time when this api was added to the database
+-- is_default: Whether this API is targeted by default when no API is explicitly specified
 CREATE TABLE `api`(
 	`id` INT NOT NULL PRIMARY KEY AUTO_INCREMENT, 
 	`name` VARCHAR(48) NOT NULL, 
 	`created` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, 
+	`is_default` BOOLEAN NOT NULL DEFAULT FALSE, 
 	INDEX a_name_idx (`name`), 
-	INDEX a_created_idx (`created`)
+	INDEX a_created_idx (`created`), 
+	INDEX a_is_default_idx (`is_default`)
 )Engine=InnoDB DEFAULT CHARACTER SET utf8 DEFAULT COLLATE utf8_general_ci;
 
 -- Represents an API documentation update

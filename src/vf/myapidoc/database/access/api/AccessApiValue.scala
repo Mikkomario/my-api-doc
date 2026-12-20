@@ -33,5 +33,10 @@ case class AccessApiValue(access: AccessColumn) extends AccessValue
 	  * Time when this api was added to the database
 	  */
 	lazy val created = apply(model.created).optional { v => v.instant }
+	
+	/**
+	  * Whether this API is targeted by default when no API is explicitly specified
+	  */
+	lazy val isDefault = apply(model.isDefault).optional { v => v.boolean }
 }
 

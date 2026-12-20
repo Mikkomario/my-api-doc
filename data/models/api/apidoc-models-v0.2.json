@@ -13,6 +13,13 @@
       },
       {
         "type": "creation"
+      },
+      {
+        "name": "isDefault",
+        "name_plural": "areDefaults",
+        "type": "Boolean",
+        "index": true,
+        "doc": "Whether this API is targeted by default when no API is explicitly specified"
       }
     ]
   },

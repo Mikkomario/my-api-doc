@@ -24,23 +24,30 @@ case class AccessApiValues(access: AccessManyColumns) extends AccessValues
 	  * Access to api ids
 	  */
 	lazy val ids = apply(model.index) { _.getInt }
+	
 	/**
 	  * (Human readable) name of this API
 	  */
 	lazy val names = apply(model.name) { v => v.getString }
+	
 	/**
 	  * Time when this api was added to the database
 	  */
 	lazy val creationTimes = apply(model.created) { v => v.getInstant }
 	
+	/**
+	  * Whether this API is targeted by default when no API is explicitly specified
+	  */
+	lazy val areDefaults = apply(model.isDefault) { v => v.getBoolean }
 	
-	// COMPUTED -------------------------
+	
+	// COMPUTED	--------------------
 	
 	/**
-	 * @param connection Implicit DB connection
-	 * @return A map where keys are standardized API names and values are API IDs
-	 */
-	def standardizedNameToId(implicit connection: Connection) =
+	  * A map where keys are standardized API names and values are API IDs
+	  * @param connection Implicit DB connection
+	  */
+	def standardizedNameToId(implicit connection: Connection) = 
 		access.toMap(model.name, model.id) { v => standardizeRef(v.getString) } { _.getInt }
 }
 

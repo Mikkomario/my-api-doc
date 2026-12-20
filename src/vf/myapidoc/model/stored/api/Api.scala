@@ -48,18 +48,5 @@ object Api extends StandardStoredFactory[ApiData, Api]
   * @author Mikko Hilpinen
   * @since 23.10.2026, v0.1
   */
-trait Api 
-	extends StoredModelConvertible[ApiData] with FromIdFactory[Int, Api] with ApiFactoryWrapper[ApiData, Api]
-{
-	// COMPUTED	--------------------
-	
-	/**
-	  * An access point to this api in the database
-	  */
-	def access = AccessApi(id)
-	
-	
-	// IMPLEMENTED	--------------------
-	
-	override protected def wrappedFactory = data
-}
+trait Api extends ApiLike[Api]
+

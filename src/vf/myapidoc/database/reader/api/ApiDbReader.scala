@@ -31,6 +31,7 @@ object ApiDbReader extends DbRowReader[Api] with ParseTableModel[Api] with HasTa
 	
 	override def fromValid(valid: Model) = 
 		Success(Api(valid(this.model.id.name).getInt, ApiData(name = valid(this.model.name.name).getString, 
-			created = valid(this.model.created.name).getInstant)))
+			created = valid(this.model.created.name).getInstant, 
+			isDefault = valid(this.model.isDefault.name).getBoolean)))
 }
 

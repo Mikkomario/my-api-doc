@@ -1,17 +1,14 @@
 package vf.myapidoc.model.partial.api
 
-import utopia.flow.collection.immutable.{Empty, Single}
+import utopia.flow.collection.immutable.Single
 import utopia.flow.collection.mutable.iterator.LazyInitIterator
 import utopia.flow.generic.casting.ValueConversions._
 import utopia.flow.generic.factory.FromModelFactoryWithSchema
 import utopia.flow.generic.model.immutable.{Model, ModelDeclaration, PropertyDeclaration}
-import utopia.flow.generic.model.mutable.DataType.{InstantType, IntType, StringType}
-import utopia.flow.generic.model.template.ModelConvertible
+import utopia.flow.generic.model.mutable.DataType.{IntType, StringType}
 import utopia.vault.database.Connection
 import vf.myapidoc.database.access.api.node.AccessDocumentedApiNode
 import vf.myapidoc.model.factory.api.DocumentedApiNodeFactory
-
-import java.time.Instant
 
 object DocumentedApiNodeData extends FromModelFactoryWithSchema[DocumentedApiNodeData]
 {

@@ -1,47 +1,23 @@
 package vf.myapidoc.model.factory.api
 
 import utopia.flow.util.Mutate
+import utopia.vault.store.CanCopyData
 
 import java.time.Instant
 
 /**
-  * Common trait for classes that implement ApiFactory by wrapping a ApiFactory instance
-  * @tparam A Type of constructed instances
-  * @tparam Repr Implementing type of this factory
+  * Common trait for classes that implement ApiFactory by wrapping another such instance
+  * @tparam Data Type of the wrapped data
+  * @tparam Repr Type of the implementing class
   * @author Mikko Hilpinen
   * @since 16.10.2026, v0.1
   */
-trait ApiFactoryWrapper[A <: ApiFactory[A], +Repr] extends ApiFactory[Repr]
+trait ApiFactoryWrapper[Data <: ApiFactory[Data], +Repr] extends ApiFactory[Repr] with CanCopyData[Data, Repr]
 {
-	// ABSTRACT	--------------------
-	
-	/**
-	  * The factory wrapped by this instance
-	  */
-	protected def wrappedFactory: A
-	
-	/**
-	  * Mutates this item by wrapping a mutated instance
-	  * @param factory The new factory instance to wrap
-	  * @return Copy of this item with the specified wrapped factory
-	  */
-	protected def wrap(factory: A): Repr
-	
-	
 	// IMPLEMENTED	--------------------
 	
-	override def withCreated(created: Instant) = mapWrapped { _.withCreated(created) }
-	
-	override def withName(name: String) = mapWrapped { _.withName(name) }
-	
-	
-	// OTHER	--------------------
-	
-	/**
-	  * Modifies this item by mutating the wrapped factory instance
-	  * @param f A function for mutating the wrapped factory instance
-	  * @return Copy of this item with a mutated wrapped factory
-	  */
-	protected def mapWrapped(f: Mutate[A]) = wrap(f(wrappedFactory))
+	override def withCreated(created: Instant) = mapData { _.withCreated(created) }
+	override def withIsDefault(isDefault: Boolean) = mapData { _.withIsDefault(isDefault) }
+	override def withName(name: String) = mapData { _.withName(name) }
 }
 

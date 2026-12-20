@@ -36,16 +36,24 @@ object ApiDbModel
 	  */
 	lazy val created = property("created")
 	
+	/**
+	  * Database property used for interacting with are defaults
+	  */
+	lazy val isDefault = property("isDefault")
+	
 	
 	// IMPLEMENTED	--------------------
 	
 	override def table = MyApiDocTables.api
 	
-	override def apply(data: ApiData): ApiDbModel = apply(None, data.name, Some(data.created))
+	override def apply(data: ApiData): ApiDbModel = 
+		apply(None, data.name, Some(data.created), Some(data.isDefault))
 	
 	override def withCreated(created: Instant) = apply(created = Some(created))
 	
 	override def withId(id: Int) = apply(id = Some(id))
+	
+	override def withIsDefault(isDefault: Boolean) = apply(isDefault = Some(isDefault))
 	
 	override def withName(name: String) = apply(name = name)
 	
@@ -58,13 +66,15 @@ object ApiDbModel
   * @author Mikko Hilpinen
   * @since 16.10.2026, v0.1
   */
-case class ApiDbModel(id: Option[Int] = None, name: String = "", created: Option[Instant] = None) 
+case class ApiDbModel(id: Option[Int] = None, name: String = "", created: Option[Instant] = None, 
+	isDefault: Option[Boolean] = None) 
 	extends Storable with HasId[Option[Int]] with FromIdFactory[Int, ApiDbModel] with ApiFactory[ApiDbModel]
 {
 	// ATTRIBUTES	--------------------
 	
 	override lazy val valueProperties: Seq[(String, Value)] = 
-		Vector(ApiDbModel.id.name -> id, ApiDbModel.name.name -> name, ApiDbModel.created.name -> created)
+		Vector(ApiDbModel.id.name -> id, ApiDbModel.name.name -> name, ApiDbModel.created.name -> created, 
+			ApiDbModel.isDefault.name -> isDefault)
 	
 	
 	// IMPLEMENTED	--------------------
@@ -74,6 +84,8 @@ case class ApiDbModel(id: Option[Int] = None, name: String = "", created: Option
 	override def withCreated(created: Instant) = copy(created = Some(created))
 	
 	override def withId(id: Int) = copy(id = Some(id))
+	
+	override def withIsDefault(isDefault: Boolean) = copy(isDefault = Some(isDefault))
 	
 	override def withName(name: String) = copy(name = name)
 }
