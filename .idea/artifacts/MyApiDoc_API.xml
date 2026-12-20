@@ -1,0 +1,27 @@
+<component name="ArtifactManager">
+  <artifact name="MyApiDoc-API">
+    <output-path>$PROJECT_DIR$/out/artifacts/MyApiDoc_API</output-path>
+    <root id="root">
+      <element id="directory" name="WEB-INF">
+        <element id="directory" name="classes">
+          <element id="module-output" name="Access" />
+          <element id="module-output" name="BunnyMunch" />
+          <element id="module-output" name="Disciple" />
+          <element id="module-output" name="Flow" />
+          <element id="module-output" name="MyApiDoc" />
+          <element id="module-output" name="Nexus" />
+          <element id="module-output" name="NexusForTomcat" />
+          <element id="module-output" name="Scribe-Core" />
+          <element id="module-output" name="Vault" />
+          <element id="module-output" name="Vault-Disconnected" />
+          <element id="module-output" name="Vigil" />
+        </element>
+        <element id="directory" name="lib">
+          <element id="library" level="application" name="scala-sdk-2.13.18" />
+          <element id="library" level="project" name="httpclient" />
+          <element id="library" level="project" name="mariadb-java-client" />
+        </element>
+      </element>
+    </root>
+  </artifact>
+</component>
