@@ -3,6 +3,7 @@ package vf.myapidoc.controller.api.node
 import utopia.access.model.enumeration.Method
 import utopia.access.model.enumeration.Method.Get
 import utopia.flow.collection.immutable.Single
+import utopia.flow.collection.immutable.caching.cache.Cache
 import utopia.flow.generic.casting.ValueConversions._
 import utopia.flow.generic.model.immutable.{Model, Value}
 import utopia.nexus.controller.api.node.ApiNode
@@ -26,11 +27,13 @@ object ApisNode extends ApiNode[ApiContext]
 	override val name: String = "apis"
 	override val allowedMethods: Iterable[Method] = Single(Get)
 	
+	private val childCache = Cache.onlyLatest { target: String => new ApiDocNode()(ApiTarget(target: Value)) }
+	
 	
 	// IMPLEMENTED  ----------------------
 	
 	override def follow(step: String)(implicit context: ApiContext): PathFollowResult[ApiContext] =
-		Follow(new ApiDocNode()(ApiTarget(step: Value)))
+		Follow(childCache(step))
 	
 	override def apply(method: Method, remainingPath: Seq[String])(implicit context: ApiContext): RequestResult =
 		context.authorized { (_, connection) =>

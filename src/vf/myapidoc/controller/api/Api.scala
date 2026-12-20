@@ -1,0 +1,76 @@
+package vf.myapidoc.controller.api
+
+import utopia.flow.collection.CollectionExtensions._
+import utopia.flow.collection.immutable.Pair
+import utopia.flow.util.result.TryCatch
+import utopia.nexus.controller.api.ApiRoot
+import utopia.nexus.controller.servlet.ApiServlet
+import utopia.nexus.controller.write.JsonOrXmlContentWriter
+import utopia.nexus.model.request.StreamOrReader
+import utopia.nexus.model.servlet.ParameterEncoding
+import utopia.scribe.core.controller.logging.Scribe
+import utopia.scribe.core.model.enumeration.Severity.Recoverable
+import utopia.scribe.core.util.logging.ScribeTryExtensions._
+import utopia.vault.database.setup.SetupDbAccess
+import vf.myapidoc.controller.api.node._
+import vf.myapidoc.controller.api.path.ApiTarget
+import vf.myapidoc.database.access.api.{AccessApi, AccessApis}
+import vf.myapidoc.util.Common
+
+import java.nio.file.Path
+import scala.concurrent.ExecutionContext
+
+/**
+ * An interface for managing the MyApiDoc API.
+ * @author Mikko Hilpinen
+ * @since 20.12.2026, v0.2
+ */
+class Api extends ApiServlet()(Common.jsonParser, Common.newScribe("API"))
+{
+	// ATTRIBUTES   --------------------------
+	
+	override implicit val exc: ExecutionContext = Common.exc
+	override implicit val expectedParameterEncoding: ParameterEncoding = ParameterEncoding.none
+	
+	
+	// IMPLEMENTED  --------------------------
+	
+	override protected def setupDbAccess(webappDir: Path): Boolean = {
+		import Common.cPool
+		implicit val scribe: Scribe = Common.newScribe("API.setup.DB.access")
+		SetupDbAccess("myapidoc", trySystemd = true) match {
+			case TryCatch.Success(_, failures) =>
+				failures.logWith("Partial failures while setting up DB access", subContext = "partialFailures",
+					severity = Recoverable)
+				true
+				
+			case TryCatch.Failure(error) =>
+				scribe(error, "Couldn't set up DB access")
+				false
+		}
+	}
+	
+	override protected def setupApi(contextPath: String): ApiRoot[_, StreamOrReader] = {
+		val builder = ApiRoot.newBuilder[ApiContext](contextPath, JsonOrXmlContentWriter()) {
+			(request, _) => new ApiContext(request)
+		}
+		
+		// Adds the non-API-specific nodes
+		builder ++= Vector(ApisNode, AllNodeGroupsNode, AllApiNodesNode, AllMethodImplementationsNode)
+		
+		// Checks whether to apply the default API
+		Common.cPool.logging { implicit c =>
+			AccessApi.default.id.pull.orElse { AccessApis.root.ids.stream { _.only() } }.foreach { defaultApiId =>
+				implicit val defaultTarget: ApiTarget = ApiTarget.id(defaultApiId)
+				// Applies direct nodes for the default API
+				builder ++= Pair(new NodeGroupsInApiNode(), new NodesInApiNode())
+			}
+		}
+	
+		builder.result()
+	}
+	
+	override protected def finishInit(webappDir: Path): Unit = Common.newScribe("API.init.finish").info("API started")
+	
+	override protected def terminate(): Unit = Common.exc.stop()
+}

@@ -26,7 +26,7 @@ object Common
 	private val synagogue = new Synagogue()
 	
 	implicit val jsonParser: JsonBunny.type = JsonBunny
-	implicit val exc: ExecutionContext = new ThreadPool("MyApiDoc")(SysErrLogger)
+	implicit val exc: ThreadPool = new ThreadPool("MyApiDoc")(SysErrLogger)
 	implicit val scheduler: Scheduler = SysErrLogger.use { implicit log => Scheduler.newInstance }
 	
 	implicit val cPool: ConnectionPool = new ConnectionPool()

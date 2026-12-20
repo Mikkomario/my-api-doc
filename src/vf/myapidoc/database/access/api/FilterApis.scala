@@ -18,6 +18,11 @@ trait FilterApis[+Repr] extends TimelineView[Repr]
 	  */
 	def model = ApiDbModel
 	
+	/**
+	 * @return A copy of this access only targeting the default API
+	 */
+	def default = withIsDefault(isDefault = true)
+	
 	
 	// IMPLEMENTED	--------------------
 	
@@ -32,7 +37,6 @@ trait FilterApis[+Repr] extends TimelineView[Repr]
 	  * value set
 	  */
 	def withAreDefaults(areDefaults: Iterable[Boolean]) = filter(model.isDefault.column.in(areDefaults))
-	
 	/**
 	  * @param isDefault is default to target
 	  * @return Copy of this access point that only includes apis with the specified is default
@@ -44,13 +48,11 @@ trait FilterApis[+Repr] extends TimelineView[Repr]
 	  * @return Copy of this access point that only includes apis with the specified name
 	  */
 	def withName(name: String) = filter(model.name.column <=> name)
-	
 	/**
 	  * @param string A string
 	  * @return Access to APIs that have the specified string within their name
 	  */
 	def withNameContaining(string: String) = filter(model.name.column.contains(string))
-	
 	/**
 	  * @param names Targeted names
 	  * @return Copy of this access point that only includes apis where name is within the specified value set

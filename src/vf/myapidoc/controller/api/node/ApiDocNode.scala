@@ -3,7 +3,7 @@ package vf.myapidoc.controller.api.node
 import utopia.access.model.enumeration.Method
 import utopia.access.model.enumeration.Method.Get
 import utopia.access.model.enumeration.Status.NotFound
-import utopia.flow.collection.immutable.Single
+import utopia.flow.collection.immutable.{Pair, Single}
 import utopia.flow.generic.casting.ValueConversions._
 import utopia.flow.generic.model.immutable.Model
 import utopia.flow.operator.equality.EqualsExtensions._
@@ -29,7 +29,7 @@ class ApiDocNode(implicit api: ApiTarget) extends ApiNode[ApiContext]
 	
 	override val allowedMethods: Iterable[Method] = Single(Get)
 	
-	private val groupsNode = new NodeGroupsInApiNode()
+	private val staticChildren = Pair(new NodeGroupsInApiNode(), new NodesInApiNode())
 	
 	
 	// IMPLEMENTED  ----------------------
@@ -37,15 +37,14 @@ class ApiDocNode(implicit api: ApiTarget) extends ApiNode[ApiContext]
 	override def name: String = api.toString
 	
 	override def follow(step: String)(implicit context: ApiContext): PathFollowResult[ApiContext] = {
-		if (step ~== groupsNode.name)
-			Follow(groupsNode)
-		else {
+		val node = staticChildren.find { _.name ~== step }.getOrElse {
 			val nodeTarget = step.int match {
 				case Some(nodeId) => ApiNodeTarget.id(nodeId)
 				case None => ApiNodeTarget.named(step)
 			}
-			Follow(new ApiNodeNode(nodeTarget))
+			new ApiNodeNode(nodeTarget)
 		}
+		Follow(node)
 	}
 	
 	// Returns API name & ID

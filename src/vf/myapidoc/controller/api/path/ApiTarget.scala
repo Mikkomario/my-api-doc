@@ -20,6 +20,12 @@ object ApiTarget
 	// OTHER    ---------------------------
 	
 	/**
+	 * @param apiId An API ID
+	 * @return An API target for that ID
+	 */
+	def id(apiId: Int) = idToTargetCache(apiId)
+	
+	/**
 	 * @param target A path target that resolves into an API ID
 	 * @return ApiTarget wrapping the specified value (or the specified value if already an instance of ApiTarget)
 	 */
