@@ -7,6 +7,7 @@ import utopia.flow.generic.casting.ValueConversions._
 import utopia.flow.parse.file.FileExtensions._
 import utopia.flow.util.result.TryCatch
 import utopia.nexus.controller.api.ApiRoot
+import utopia.nexus.controller.api.node.ApiNode
 import utopia.nexus.controller.servlet.ApiServlet
 import utopia.nexus.controller.write.JsonOrXmlContentWriter
 import utopia.nexus.model.request.StreamOrReader
@@ -16,6 +17,7 @@ import utopia.scribe.core.model.enumeration.Severity.Recoverable
 import utopia.scribe.core.util.logging.ScribeTryExtensions._
 import utopia.vault.database.columnlength.ColumnLengthRules
 import utopia.vault.database.setup.SetupDbAccess
+import utopia.vigil.controller.api.node.{ScopesNode, TokensNode}
 import vf.myapidoc.controller.api.node._
 import vf.myapidoc.controller.api.path.ApiTarget
 import vf.myapidoc.database.access.api.{AccessApi, AccessApis}
@@ -82,6 +84,11 @@ class Api extends ApiServlet()(Common.jsonParser, Common.newScribe("API"))
 				builder ++= Pair(new NodeGroupsInApiNode(), new NodesInApiNode())
 			}
 		}
+		
+		// Also adds Vigil nodes for authorization
+		builder ++= Pair[ApiNode[ApiContext]](
+			TokensNode.includingTemplates[ApiContext](ApiScope.dev),
+			new ScopesNode(ApiScope.public, ApiScope.dev))
 	
 		builder.result()
 	}

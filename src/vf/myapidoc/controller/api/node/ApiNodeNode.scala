@@ -20,7 +20,7 @@ import vf.myapidoc.database.access.api.node.auth.AccessNodeAuthTypeLinks
 import vf.myapidoc.database.access.api.node.auth.scope.AccessNodeAuthScopeLinks
 import vf.myapidoc.database.access.api.node.impl.AccessApiNodeMethodImplementations
 import vf.myapidoc.database.access.api.node.path.AccessApiNodePaths
-import vf.myapidoc.database.store.{AuthDb, ModelSchemaDb}
+import vf.myapidoc.database.store.{AuthDocDb, ModelSchemaDb}
 import vf.myapidoc.model.combined.api.DetailedApiNodePath
 import vf.myapidoc.model.combined.schema.DetailedPropertySchema
 import vf.myapidoc.model.partial.api.HasNodeAuthLinkProps
@@ -85,12 +85,12 @@ class ApiNodeNode(node: ApiNodeTarget) extends FindById[ApiContext]
 			
 			// Looks up scope requirements, either direct (Right) or inherited (Left)
 			val scopeOptions = AccessNodeAuthScopeLinks.active.ofNode(node.id).pull.notEmpty match {
-				case Some(directLinks) => AuthDb.completeNodeScopeLinks(directLinks)
+				case Some(directLinks) => AuthDocDb.completeNodeScopeLinks(directLinks)
 				case None =>
 					parents.iterator.map { node => AccessNodeAuthScopeLinks.active.ofNode(node.id).default.pull }
 						.find { _.nonEmpty } match
 					{
-						case Some(indirectLinks) => AuthDb.completeNodeScopeLinks(indirectLinks)
+						case Some(indirectLinks) => AuthDocDb.completeNodeScopeLinks(indirectLinks)
 						case None => Empty
 					}
 			}

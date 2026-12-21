@@ -194,9 +194,9 @@ object ApiDocDb
 			// Case: Inserting a new API version
 			case None =>
 				// Stores all referenced token types & auth scopes (WET WET)
-				implicit val tokenTypes: MapAccess[String, StoreResult[DocumentedAuthTokenType]] = AuthDb.storeApiTokenTypes(
+				implicit val tokenTypes: MapAccess[String, StoreResult[DocumentedAuthTokenType]] = AuthDocDb.storeApiTokenTypes(
 					nodeGroups.iterator.flatMap { _.tokenTypeNamesIterator }.toSet)
-				implicit val scopes: MapAccess[String, StoreResult[DocumentedScope]] = AuthDb.storeApiScopes(
+				implicit val scopes: MapAccess[String, StoreResult[DocumentedScope]] = AuthDocDb.storeApiScopes(
 					nodeGroups.iterator.flatMap { _.scopeNamesIterator }.toSet)
 				
 				// Inserts the API node groups
@@ -268,9 +268,9 @@ object ApiDocDb
 		val modelNameToId = namedModels.iterator.map { model => standardizeRef(model.name) -> model.id }.toMap
 		
 		// Stores all referenced token types & auth scopes
-		implicit val tokenTypes: MapAccess[String, StoreResult[DocumentedAuthTokenType]] = AuthDb.storeApiTokenTypes(
+		implicit val tokenTypes: MapAccess[String, StoreResult[DocumentedAuthTokenType]] = AuthDocDb.storeApiTokenTypes(
 			nodeGroups.iterator.flatMap { _.tokenTypeNamesIterator }.toSet)
-		implicit val scopes: MapAccess[String, StoreResult[DocumentedScope]] = AuthDb.storeApiScopes(
+		implicit val scopes: MapAccess[String, StoreResult[DocumentedScope]] = AuthDocDb.storeApiScopes(
 			nodeGroups.iterator.flatMap { _.scopeNamesIterator }.toSet)
 		
 		val nodesByGroup = updateExclusiveMatches(existing.nodeGroups, nodeGroups) {

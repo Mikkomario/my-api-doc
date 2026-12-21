@@ -23,7 +23,7 @@ import vf.myapidoc.util.Common._
  * @author Mikko Hilpinen
  * @since 22.10.2026, v0.1
  */
-object AuthDb
+object AuthDocDb
 {
 	// ATTRIBUTES   ------------------------
 	

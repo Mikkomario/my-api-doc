@@ -27,7 +27,7 @@ import vf.myapidoc.database.access.api.response.status.AccessPossibleResponseSta
 import vf.myapidoc.database.access.example.prop.AccessExamplePropertyValues
 import vf.myapidoc.database.access.example.response.AccessExampleResponses
 import vf.myapidoc.database.access.schema.prop.AccessPropertySchemas
-import vf.myapidoc.database.store.{AuthDb, ModelSchemaDb}
+import vf.myapidoc.database.store.{AuthDocDb, ModelSchemaDb}
 import vf.myapidoc.model.combined.api.DetailedNodeAuthTypeLink
 import vf.myapidoc.model.combined.schema.DetailedModelSchema
 import vf.myapidoc.model.response.{ApiNodeMethodImplementationSummary, NamedItem, RequestResponseExample}
@@ -98,12 +98,12 @@ class MethodImplementationNode(target: MethodImplementationTarget) extends LeafN
 			.ofNode(impl.nodeId).applyingToMethod(impl.method).pull) match
 		{
 			case Some(directLinks) =>
-				AuthDb.completeNodeScopeLinks(directLinks.bestMatch { _.method.contains(impl.method) })
+				AuthDocDb.completeNodeScopeLinks(directLinks.bestMatch { _.method.contains(impl.method) })
 			case None =>
 				parentIds.iterator.map { parentId => AccessNodeAuthScopeLinks.active.ofNode(parentId).default.pull }
 					.find { _.nonEmpty } match
 				{
-					case Some(links) => AuthDb.completeNodeScopeLinks(links)
+					case Some(links) => AuthDocDb.completeNodeScopeLinks(links)
 					case None => Empty
 				}
 		}

@@ -46,7 +46,9 @@ object MyApiDocConsole extends App
 					"Column length-rules were not found from the disk",
 					Model.from("dir" -> columnLengthRulesPath.toJson))
 			
-			val commandsP = TestCommands.pointer.map { testCommands => Map(DocCommands, "test" -> testCommands) }
+			val commandsP = TestCommands.pointer.map { testCommands =>
+				Map(DocCommands, ApiCommands, "test" -> testCommands)
+			}
 			val console = Console.namespaced(commandsP, "\nPlease specify the next command: ",
 				closeCommandName = "exit", listAvailableCommands = true)
 			Try { console.run() } match {
