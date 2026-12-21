@@ -19,6 +19,10 @@ class NodesInApiNode(implicit api: ApiTarget) extends FindById[ApiContext] with 
 	
 	// IMPLEMENTED	---------------------
 	
-	override protected def find(id: Value): Option[ApiNode[ApiContext]] =
-		id.string.map { nodeName => new ApiNodeNode(ApiNodeTarget.named(nodeName)) }
+	override protected def find(id: Value): Option[ApiNode[ApiContext]] = id.intOrString
+		.map {
+			case Left(nodeId) => ApiNodeTarget.id(nodeId)
+			case Right(nodeName) => ApiNodeTarget.named(nodeName)
+		}
+		.map { new ApiNodeNode(_) }
 }

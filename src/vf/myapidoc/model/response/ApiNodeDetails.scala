@@ -24,6 +24,8 @@ case class ApiNodeDetails(id: Int, groupId: Int, name: String, paths: Seq[(Strin
 {
 	override def toModel: Model = Model.from("id" -> id, "groupId" -> groupId, "name" -> name,
 		"description" -> description,
-		"paths" -> paths.map { case (path, params) => Model.from("absolute" -> path, "params" -> params) },
+		"paths" -> paths.map { case (path, params) =>
+			Model.from("absolute" -> path, "params" -> params.map { _.toClientModel })
+		},
 		"methods" -> implementations)
 }

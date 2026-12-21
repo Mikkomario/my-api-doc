@@ -1,7 +1,16 @@
 # Development tasks on MyApiDoc
 
 ## Bugs
+API
+- Token & scope retrieval doesn't work
+
+In detailed prop JSON, we have unnecessary "content": "properties". Maybe just merge content into the parent object?
+Also, all objects don't get properly completed (e.g. "pages")
+
 Some log entries are unnecessarily long (e.g. in for loops and assignments)
+
+Auth token type links get renewed at every doc update. 
+Same with scope links.
 
 ```
 Next instruction: print "asd".length

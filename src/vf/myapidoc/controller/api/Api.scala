@@ -2,8 +2,8 @@ package vf.myapidoc.controller.api
 
 import utopia.flow.collection.CollectionExtensions._
 import utopia.flow.collection.immutable.Pair
-import utopia.flow.generic.model.immutable.Model
 import utopia.flow.generic.casting.ValueConversions._
+import utopia.flow.generic.model.immutable.Model
 import utopia.flow.parse.file.FileExtensions._
 import utopia.flow.util.result.TryCatch
 import utopia.nexus.controller.api.ApiRoot
@@ -73,17 +73,25 @@ class Api extends ApiServlet()(Common.jsonParser, Common.newScribe("API"))
 			(request, _) => new ApiContext(request)
 		}
 		
-		// Adds the non-API-specific nodes
-		builder ++= Vector(ApisNode, AllNodeGroupsNode, AllApiNodesNode, AllMethodImplementationsNode)
-		
 		// Checks whether to apply the default API
-		Common.cPool.logging { implicit c =>
-			AccessApi.default.id.pull.orElse { AccessApis.root.ids.stream { _.only() } }.foreach { defaultApiId =>
-				implicit val defaultTarget: ApiTarget = ApiTarget.id(defaultApiId)
-				// Applies direct nodes for the default API
-				builder ++= Pair(new NodeGroupsInApiNode(), new NodesInApiNode())
-			}
-		}
+		val hasDefault = Common.cPool
+			.logging { implicit c =>
+				AccessApi.default.id.pull.orElse { AccessApis.root.ids.stream { _.only() } } match {
+					case Some(defaultApiId) =>
+						implicit val defaultTarget: ApiTarget = ApiTarget.id(defaultApiId)
+						// Applies direct nodes for the default API
+						builder ++= Pair(new NodeGroupsInApiNode(), new NodesInApiNode())
+						true
+						
+					case None => false
+				}
+            }
+			.getOrElse(false)
+		
+		// Adds the non-API-specific nodes
+		builder ++= Pair(ApisNode, AllMethodImplementationsNode)
+		if (!hasDefault)
+			builder ++= Pair(AllNodeGroupsNode, AllApiNodesNode)
 		
 		// Also adds Vigil nodes for authorization
 		builder ++= Pair[ApiNode[ApiContext]](
