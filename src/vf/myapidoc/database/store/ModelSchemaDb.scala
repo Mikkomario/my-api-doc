@@ -6,6 +6,7 @@ import utopia.flow.generic.casting.ValueConversions._
 import utopia.flow.generic.model.immutable.{Model, Value}
 import utopia.flow.operator.MaybeEmpty
 import utopia.flow.util.StringExtensions._
+import utopia.flow.view.immutable.View
 import utopia.flow.view.immutable.caching.Lazy
 import utopia.scribe.core.controller.logging.Scribe
 import utopia.vault.database.Connection
@@ -58,12 +59,11 @@ object ModelSchemaDb
 	 * including nested or referenced model data where available.
 	 * @param filter     Function that selects the targeted model schema rows from the model schema access point
 	 * @param connection Implicit database connection
-	 * @return Targeted detailed model schemas as a map where keys are model schema IDs
+	 * @return Targeted detailed model schemas
 	 */
 	def pullDetailedModelsUsing(filter: AccessModelSchemas.type => AccessModelSchemaRows[ModelSchema])
 	                           (implicit connection: Connection) =
 		completeModels(filter(AccessModelSchemas).pull)
-	
 	/**
 	 * Completes model information by pulling model properties and their details,
 	 * including any nested / referenced models.
@@ -72,54 +72,47 @@ object ModelSchemaDb
 	 *
 	 * @param models Models to complete
 	 * @param connection Implicit DB connection
-	 * @return Completed / detailed model versions as a map where keys are model schema IDs
+	 * @return Completed / detailed model versions
 	 */
 	def completeModels(models: Iterable[ModelSchema])(implicit connection: Connection) = {
 		if (models.isEmpty)
-			Map[Int, DetailedModelSchema]()
+			Empty
 		else {
-			val modelIds = models.view.map { _.id }.toIntSet
-			val visitedNodeIds = mutable.Set[Int]()
-			visitedNodeIds ++= modelIds
-			_completeModels(models, modelIds, visitedNodeIds)
+			// Reads all model properties
+			val allModelIds = mutable.Set[Int]()
+			val initialModelIds = models.view.map { _.id }.toSet
+			allModelIds ++= initialModelIds
+			val propsPerModel = pullModelProps(initialModelIds, allModelIds).groupToSeqsBy { _.modelTypeId }
+			
+			// Pulls all referenced models
+			val referencedModels = AccessModelSchemas(allModelIds.iterator.filterNot(initialModelIds.contains)).pull
+			
+			// Reads alternative property types and possible property values
+			val propAltTypes = AccessAlternativePropertyTypes.active.whereActiveProperties.ofModelTypes(allModelIds)
+				.pullAndGroupBy { _.propId }
+			val possiblePropValues = AccessPossiblePropertyValues.active.whereActiveProperties.ofModelTypes(allModelIds)
+				.pullAndGroupBy { _.propId }
+			
+			combine(models.iterator ++ referencedModels, Map(), propsPerModel, propAltTypes, possiblePropValues)
+				.toOptimizedSeq
 		}
 	}
-	private def _completeModels(models: IterableOnce[ModelSchema], modelIds: Iterable[Int],
-	                            visitedModelIds: mutable.Set[Int])
-	                           (implicit connection: Connection): Map[Int, DetailedModelSchema] =
+	private def pullModelProps(nextModelIds: Iterable[Int], handledModelIds: mutable.Set[Int])
+	                          (implicit connection: Connection): scala.collection.View[PropertySchema] =
 	{
-		// Pulls model properties
-		val propsPerModel = AccessPropertySchemas.active.ofModelTypes(modelIds).pullAndGroupBy { _.modelTypeId }
+		// Pulls the next layer of properties
+		val props = AccessPropertySchemas.active.ofModelTypes(nextModelIds).pull
+		// Checks for unresolved model references
+		val newModelIds = props.iterator.flatMap { _.contentTypeId }.filterNot(handledModelIds.contains).toIntSet
 		
-		// Pulls additional property information
-		val altTypesPerProp = AccessAlternativePropertyTypes.active.whereActiveProperties.ofModelTypes(modelIds)
-			.pullAndGroupBy { _.propId }
-		val possibleValues = AccessPossiblePropertyValues.active.whereActiveProperties.ofModelTypes(modelIds)
-			.pullAndGroupBy { _.propId }
-		
-		// Pulls / compiles nested models using recursion
-		val nextModelIds = propsPerModel.valuesIterator.flatten.flatMap { _.contentTypeId }
-			.filterNot(visitedModelIds.contains).toIntSet
-		val nestedModelById = {
-			if (nextModelIds.isEmpty)
-				Map[Int, DetailedModelSchema]()
-			else {
-				visitedModelIds ++= nextModelIds
-				_completeModels(AccessModelSchemas(nextModelIds).pull, nextModelIds, visitedModelIds)
-			}
+		// Case: No more references => Resolves
+		if (newModelIds.isEmpty)
+			props.view
+		// Case: More references => Resolves the referenced properties recursively
+		else {
+			handledModelIds ++= newModelIds
+			props.view ++ pullModelProps(newModelIds, handledModelIds)
 		}
-		
-		// Completes model information
-		models.iterator
-			.map { model =>
-				val detailedModel = DetailedModelSchema(model, propsPerModel(model.id).map { prop =>
-					DetailedPropertySchema(id = prop.id, data = prop.data,
-						contentType = prop.contentTypeId.flatMap(nestedModelById.get),
-						altTypes = altTypesPerProp(prop.id), possibleValues = possibleValues(prop.id))
-				})
-				model.id -> detailedModel
-			}
-			.toMap
 	}
 	
 	/**

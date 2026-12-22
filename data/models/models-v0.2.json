@@ -69,8 +69,6 @@
       "option_from_value": { "code": "$v.string.map(Method.apply)", "reference": "utopia.access.model.enumeration.Method" },
       "to_value": { "code": "$v.name", "reference": "utopia.flow.generic.casting.ValueConversions._" },
       "option_to_value": { "code": "$v.map { _.name }", "reference": "utopia.flow.generic.casting.ValueConversions._" },
-      "default": { "code": "Method.Get", "reference": "utopia.access.model.enumeration.Method" },
-      "sql_default": "'GET'",
       "prop_name": "method",
       "index": true
     }

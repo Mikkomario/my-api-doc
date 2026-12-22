@@ -14,6 +14,7 @@ import utopia.flow.util.StringExtensions._
 import utopia.flow.util.UncertainBoolean
 import utopia.scribe.core.controller.logging.Scribe
 import utopia.vault.database.Connection
+import utopia.vault.sql.OrderBy
 import utopia.vault.store.StoreResult
 import vf.myapidoc.database.access.api.AccessApi
 import vf.myapidoc.database.access.api.body.AccessRequestBodySchemas
@@ -194,10 +195,10 @@ object ApiDocDb
 			// Case: Inserting a new API version
 			case None =>
 				// Stores all referenced token types & auth scopes (WET WET)
-				implicit val tokenTypes: MapAccess[String, StoreResult[DocumentedAuthTokenType]] = AuthDocDb.storeApiTokenTypes(
-					nodeGroups.iterator.flatMap { _.tokenTypeNamesIterator }.toSet)
-				implicit val scopes: MapAccess[String, StoreResult[DocumentedScope]] = AuthDocDb.storeApiScopes(
-					nodeGroups.iterator.flatMap { _.scopeNamesIterator }.toSet)
+				implicit val tokenTypes: MapAccess[String, StoreResult[DocumentedAuthTokenType]] =
+					AuthDocDb.storeApiTokenTypes(nodeGroups.iterator.flatMap { _.tokenTypeNamesIterator }.toSet)
+				implicit val scopes: MapAccess[String, StoreResult[DocumentedScope]] =
+					AuthDocDb.storeApiScopes(nodeGroups.iterator.flatMap { _.scopeNamesIterator }.toSet)
 				
 				// Inserts the API node groups
 				val nodesByGroupId = ApiNodeGroupDbModel.insertFrom(nodeGroups.toOptimizedSeq) { group =>
@@ -211,6 +212,12 @@ object ApiDocDb
 					nodes.foreach { insertNode(groupId, _, modelNameToId, nodeNameToId) }
 				}
 		}
+		
+		// Removes duplicate scope links
+		val removedScopeLinkCount = removeDuplicateScopeLinks()
+		if (removedScopeLinkCount > 0)
+			scribe.in("store.API.removeDuplicateScopeLinks").warning("Duplicate scope links were found",
+				Model.from("removed" -> removedScopeLinkCount))
 		
 		api
 	}
@@ -268,10 +275,10 @@ object ApiDocDb
 		val modelNameToId = namedModels.iterator.map { model => standardizeRef(model.name) -> model.id }.toMap
 		
 		// Stores all referenced token types & auth scopes
-		implicit val tokenTypes: MapAccess[String, StoreResult[DocumentedAuthTokenType]] = AuthDocDb.storeApiTokenTypes(
-			nodeGroups.iterator.flatMap { _.tokenTypeNamesIterator }.toSet)
-		implicit val scopes: MapAccess[String, StoreResult[DocumentedScope]] = AuthDocDb.storeApiScopes(
-			nodeGroups.iterator.flatMap { _.scopeNamesIterator }.toSet)
+		implicit val tokenTypes: MapAccess[String, StoreResult[DocumentedAuthTokenType]] =
+			AuthDocDb.storeApiTokenTypes(nodeGroups.iterator.flatMap { _.tokenTypeNamesIterator }.toSet)
+		implicit val scopes: MapAccess[String, StoreResult[DocumentedScope]] =
+			AuthDocDb.storeApiScopes(nodeGroups.iterator.flatMap { _.scopeNamesIterator }.toSet)
 		
 		val nodesByGroup = updateExclusiveMatches(existing.nodeGroups, nodeGroups) {
 			_.name.toLowerCase } { _.name.toLowerCase } {
@@ -826,6 +833,31 @@ object ApiDocDb
 					ModelSchemaDb.insertNamelessCompletelyIfNecessary(body.properties, modelNameToId).map { _.id }
 				},
 			isArray = body.isArray))
+	
+	/**
+	 * Deprecates all duplicate node-scope links
+	 * @param connection Implicit DB connection
+	 * @param updateId ID of the update in which this operation is performed
+	 * @return Number of links that were deprecated
+	 */
+	private def removeDuplicateScopeLinks()(implicit connection: Connection, updateId: DocUpdateId) = {
+		val linkIdsToDeprecate = AccessNodeAuthScopeLinks.active
+			.withOrdering(OrderBy.ascending(NodeAuthScopeLinkDbModel.nodeId))
+			.stream {
+				_.groupConsecutiveBy { _.nodeId }
+					.flatMap { case (_, links) =>
+						links.groupMapToSets { link => link.scopeId -> link.method } { _.id }
+							.valuesIterator.flatMap { _.tail }
+					}
+					.toIntSet
+			}
+		if (linkIdsToDeprecate.isEmpty)
+			0
+		else {
+			AccessNodeAuthScopeLinks(linkIdsToDeprecate).deprecate()
+			linkIdsToDeprecate.size
+		}
+	}
 	
 	private def standardizePath(path: String) = path.replaceEachMatchOf(pathParamR, "*").toLowerCase
 }

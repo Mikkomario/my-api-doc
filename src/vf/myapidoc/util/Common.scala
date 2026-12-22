@@ -9,7 +9,6 @@ import utopia.scribe.core.controller.logging.{ConsoleScribe, LazyScribe, Synagog
 import utopia.vault.database.ConnectionPool
 
 import java.nio.file.Path
-import scala.concurrent.ExecutionContext
 import scala.io.Codec
 
 /**

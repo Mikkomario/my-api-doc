@@ -1,5 +1,6 @@
 data/coder-build
 data/examples/private
+data/credentials
 log
 
 target/

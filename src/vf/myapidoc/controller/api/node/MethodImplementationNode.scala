@@ -135,10 +135,12 @@ class MethodImplementationNode(target: MethodImplementationTarget) extends LeafN
 		val examplesPerProp = exampleValues.groupMapToSeqs { _.propId } { _.value }
 		
 		// Pulls detailed model schemas
-		val modelSchemaById = ModelSchemaDb.pullDetailedModelsUsing {
-			_(Set.concat[Int](queryParamId, requestBodySchemas.view.flatMap { _.modelTypeId },
-				bodySchemaPerStatus.view.values.flatMap { _.modelTypeId }))
-		}
+		val modelSchemaById = ModelSchemaDb
+			.pullDetailedModelsUsing {
+				_(Set.concat[Int](queryParamId, requestBodySchemas.view.flatMap { _.modelTypeId },
+					bodySchemaPerStatus.view.values.flatMap { _.modelTypeId }))
+			}
+			.iterator.map { m => m.id -> m }.toMap
 		val modelById = modelSchemaById.view
 			// Converts the pulled model schemas to response models
 			.mapValues { model =>
@@ -199,14 +201,11 @@ class MethodImplementationNode(target: MethodImplementationTarget) extends LeafN
 			.toModel ++
 			Model(Vector.concat[(String, Value)](
 				// Query params
-				queryParamId.flatMap(modelById.get).map { m => "queryParams" -> (m: Value) },
+				queryParamId.flatMap(modelById.get).map { m => "queryParams" -> m("properties") },
 				// Request body
 				requestBodySchemas
 					.map { bodySchema =>
-						bodySchema.toClientModelWithContent(bodySchema.modelTypeId.flatMap(modelById.get) match {
-							case Some(content) => content: Value
-							case None => Value.empty
-						})
+						bodySchema.toClientModelWithContent(bodySchema.modelTypeId.flatMap(modelById.get))
 					}
 					.emptyOneOrMany.emptyOrSingle
 					.flatMap[(String, Value)] {
@@ -220,7 +219,7 @@ class MethodImplementationNode(target: MethodImplementationTarget) extends LeafN
 							)
 					},
 				// Responses
-				statuses.iterator
+				statuses.sortBy { _.statusCode }.iterator
 					.map { status =>
 						val base = status.toClientModelWithBody(
 							bodySchemaPerStatus.get(status.id).map { body =>

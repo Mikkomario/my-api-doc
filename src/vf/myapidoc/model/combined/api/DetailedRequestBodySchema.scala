@@ -25,10 +25,7 @@ case class DetailedRequestBodySchema(id: Int, data: RequestBodySchemaData, model
 		with ClientModelConvertible
 {
 	override def toModel = super.toModel + Constant("content", modelType)
-	override def toClientModel: Model = data.toClientModelWithContent(modelType match {
-		case Some(contentType) => contentType.toClientModel: Value
-		case None => Value.empty
-	})
+	override def toClientModel: Model = data.toClientModelWithContent(modelType.map { _.toClientModel })
 	
 	override def wrap(factory: RequestBodySchemaData): DetailedRequestBodySchema = copy(data = factory)
 	override def withId(id: Int): DetailedRequestBodySchema = copy(id = id)

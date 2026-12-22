@@ -3,13 +3,11 @@ package vf.myapidoc.model.partial.api
 import utopia.flow.collection.immutable.{Empty, Pair, Single}
 import utopia.flow.generic.casting.ValueConversions._
 import utopia.flow.generic.factory.FromModelFactoryWithSchema
-import utopia.flow.generic.model.immutable.{Model, ModelDeclaration, PropertyDeclaration, Value}
-import utopia.flow.generic.model.mutable.DataType.{BooleanType, InstantType, IntType, StringType}
+import utopia.flow.generic.model.immutable.{Model, ModelDeclaration, PropertyDeclaration}
+import utopia.flow.generic.model.mutable.DataType.{BooleanType, IntType, StringType}
 import vf.myapidoc.model.enumeration.PropertyType
 import vf.myapidoc.model.enumeration.PropertyType.AnyProp
 import vf.myapidoc.model.factory.api.RequestBodySchemaFactory
-
-import java.time.Instant
 
 object RequestBodySchemaData extends FromModelFactoryWithSchema[RequestBodySchemaData]
 {
@@ -85,12 +83,18 @@ case class RequestBodySchemaData(originalUpdateId: Int, implementationId: Int, r
 	 * @param content A representation of the wrapped model type. Empty if not applicable.
 	 * @return A model that represents this request body schema
 	 */
-	def toClientModelWithContent(content: Value) = Model
-		.apply(Vector.concat(
-			Vector("contentType" -> customContentType, "type" -> dataType.name),
-			if (isArray) Single("array" -> true) else Empty,
-			Pair("content" -> content, "description" -> description)
-		))
-		.withoutEmptyValues
+	def toClientModelWithContent(content: Option[Model]) = {
+		val base = Model
+			.apply(Vector.concat(
+				Vector("contentType" -> customContentType, "type" -> dataType.name),
+				if (isArray) Single("array" -> true) else Empty,
+				Single("description" -> description)
+			))
+			.withoutEmptyValues
+		content match {
+			case Some(content) => base ++ content.propertiesIterator.filterNot { prop => base.contains(prop.name) }
+			case None => base
+		}
+	}
 }
 

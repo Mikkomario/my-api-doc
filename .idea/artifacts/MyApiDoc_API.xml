@@ -23,6 +23,11 @@
         </element>
         <element id="file-copy" path="$PROJECT_DIR$/data/web.xml" />
       </element>
+      <element id="directory" name="data">
+        <element id="directory" name="length-rules">
+          <element id="dir-copy" path="$PROJECT_DIR$/data/length-rules" />
+        </element>
+      </element>
     </root>
   </artifact>
 </component>

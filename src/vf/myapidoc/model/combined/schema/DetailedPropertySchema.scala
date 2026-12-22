@@ -45,24 +45,39 @@ case class DetailedPropertySchema(id: Int, data: PropertySchemaData, contentType
 	def toClientModelWithExamples(examplesPerProp: Map[Int, Seq[Value]]): Model =
 		_toModel(examplesPerProp.getOrElse(id, Empty)) { _.toClientModelWithExamples(examplesPerProp) }
 	
-	private def _toModel(examples: Seq[Value])(recursive: DetailedModelSchema => Model) = Model
-		.apply(Vector.concat[(String, Value)](
-			Pair("name" -> data.name, {
-				if (altTypes.isEmpty)
-					"type" -> data.dataType.name
-				else
-					"types" -> (data.dataType.name +: altTypes.map { _.altType.name })
-			}),
-			data.isArray match {
-				case CertainlyTrue => Single("array" -> true)
-				case UncertainBoolean => Single("mayBeArray" -> true)
-				case _ => Empty
-			},
-			if (data.isOptional) Single("optional" -> true) else Empty,
-			if (data.isSensitive) Single("sensitive" -> true) else Empty,
-			Pair("description" -> data.description, "content" -> contentType.map(recursive)),
-			if (possibleValues.isEmpty) Empty else Single("possibleValues" -> possibleValues.map { _.toClientModel }),
-			if (examples.isEmpty) Empty else Single("examples" -> examples.distinct)
-		))
-		.withoutEmptyValues
+	private def _toModel(examples: Seq[Value])(recursive: DetailedModelSchema => Model) = {
+		val baseModel = Model
+			.apply(Vector.concat[(String, Value)](
+				Pair("name" -> data.name, {
+					if (altTypes.isEmpty)
+						"type" -> data.dataType.name
+					else
+						"types" -> (data.dataType.name +: altTypes.map { _.altType.name })
+				}),
+				data.isArray match {
+					case CertainlyTrue => Single("array" -> true)
+					case UncertainBoolean => Single("mayBeArray" -> true)
+					case _ => Empty
+				},
+				if (data.isOptional) Single("optional" -> true) else Empty,
+				if (data.isSensitive) Single("sensitive" -> true) else Empty,
+				Single("description" -> data.description),
+				if (possibleValues.isEmpty) Empty else Single("possibleValues" -> possibleValues.map { _.toClientModel }),
+			))
+			.withoutEmptyValues
+		
+		// Appends the content properties, if applicable
+		// Ignores overlapping properties
+		val withContent = contentType match {
+			case Some(content) =>
+				baseModel ++ recursive(content).propertiesIterator.filterNot { prop => baseModel.contains(prop.name) }
+			
+			case None => baseModel
+		}
+		
+		if (examples.isEmpty)
+			withContent
+		else
+			withContent + ("examples" -> examples.distinct)
+	}
 }

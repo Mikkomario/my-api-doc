@@ -34,6 +34,8 @@ import vf.myapidoc.model.stored.api.DocumentedApiNode
  */
 class ApiNodeNode(node: ApiNodeTarget) extends FindById[ApiContext]
 {
+	import node.api
+	
 	// IMPLEMENTED  ----------------------
 	
 	override def name: String = node.toString
@@ -47,12 +49,11 @@ class ApiNodeNode(node: ApiNodeTarget) extends FindById[ApiContext]
 	}
 	
 	override def apply(method: Method, remainingPath: Seq[String])(implicit context: ApiContext): RequestResult =
-		context.authorizedForDocAccessUsing { implicit c => node.api.resolve(validate = true).mapRight { _ -> () } } {
-			(_, _, accessibleTokenTypeIds, connection, restricted) =>
-				implicit val c: Connection = connection
-				node.resolve().leftOrMap { completeNode(_, accessibleTokenTypeIds, restricted) }
+		context.authorizedForDocAccess { (_, accessibleTokenTypeIds, connection, restricted) =>
+			implicit val c: Connection = connection
+			node.resolve().leftOrMap { completeNode(_, accessibleTokenTypeIds, restricted) }
 		}
-		
+	
 	
 	// OTHER    ------------------------
 	
@@ -101,6 +102,7 @@ class ApiNodeNode(node: ApiNodeTarget) extends FindById[ApiContext]
 				val paths = AccessApiNodePaths.active.ofNodes(nodeIds).pull
 				val params = ModelSchemaDb
 					.pullDetailedModelsUsing { _(paths.iterator.flatMap { _.paramsModelSchemaId }) }
+					.iterator.map { m => m.id -> m }.toMap
 				paths.iterator
 					.map { path =>
 						DetailedApiNodePath(path.id, path.data, params = path.paramsModelSchemaId.flatMap(params.get))

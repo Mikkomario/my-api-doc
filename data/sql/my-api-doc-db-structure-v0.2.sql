@@ -1,7 +1,7 @@
 -- 
 -- Database structure for my api doc models
 -- Version: v0.2
--- Last generated: 2026-12-20
+-- Last generated: 2026-12-22
 --
 
 CREATE DATABASE IF NOT EXISTS `my_api_doc_db` 
@@ -82,16 +82,16 @@ CREATE TABLE `documented_api_node`(
 -- Describes how a specific HTTP method is implemented in an API node.
 -- original_update_id:    ID of the update that introduced this element (version)
 -- node_id:               ID of the API node that contains this implementation.
--- removing_update_id:    ID of the update that removed or replaced this element (version)
 -- method:                The implemented method.
+-- removing_update_id:    ID of the update that removed or replaced this element (version)
 -- description:           A description of this implementation.
 -- requires_request_body: Whether a request body is required for this implementation.
 CREATE TABLE `api_node_method_implementation`(
 	`id` INT NOT NULL PRIMARY KEY AUTO_INCREMENT, 
 	`original_update_id` INT NOT NULL, 
 	`node_id` INT NOT NULL, 
+	`method` VARCHAR(8) NOT NULL, 
 	`removing_update_id` INT, 
-	`method` VARCHAR(8) NOT NULL DEFAULT 'GET', 
 	`description` VARCHAR(255), 
 	`requires_request_body` BOOLEAN NOT NULL DEFAULT FALSE, 
 	INDEX anmi_method_idx (`method`), 
@@ -310,7 +310,7 @@ CREATE TABLE `node_auth_scope_link`(
 	`node_id` INT NOT NULL, 
 	`scope_id` INT NOT NULL, 
 	`removing_update_id` INT, 
-	`method` VARCHAR(8) DEFAULT 'GET', 
+	`method` VARCHAR(8), 
 	`description` VARCHAR(255), 
 	INDEX nasl_scope_id_idx (`scope_id`), 
 	INDEX nasl_method_idx (`method`), 
@@ -334,7 +334,7 @@ CREATE TABLE `node_auth_type_link`(
 	`node_id` INT NOT NULL, 
 	`auth_type_id` INT NOT NULL, 
 	`removing_update_id` INT, 
-	`method` VARCHAR(8) DEFAULT 'GET', 
+	`method` VARCHAR(8), 
 	`description` VARCHAR(255), 
 	INDEX natl_auth_type_id_idx (`auth_type_id`), 
 	INDEX natl_method_idx (`method`), 
