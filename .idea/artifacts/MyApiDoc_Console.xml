@@ -15,13 +15,18 @@
         <element id="module-output" name="Nexus" />
         <element id="module-output" name="NexusForTomcat" />
       </element>
-      <element id="library" level="application" name="scala-sdk-2.13.18" />
-      <element id="library" level="project" name="mariadb-java-client" />
-      <element id="library" level="project" name="httpclient" />
       <element id="directory" name="data">
         <element id="directory" name="length-rules">
           <element id="dir-copy" path="$PROJECT_DIR$/data/length-rules" />
         </element>
+        <element id="directory" name="sql">
+          <element id="dir-copy" path="$PROJECT_DIR$/data/sql/current" />
+        </element>
+      </element>
+      <element id="directory" name="lib">
+        <element id="library" level="project" name="httpclient" />
+        <element id="library" level="project" name="mariadb-java-client" />
+        <element id="library" level="application" name="scala-sdk-2.13.18" />
       </element>
     </root>
   </artifact>
