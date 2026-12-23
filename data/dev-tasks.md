@@ -1,8 +1,6 @@
 # Development tasks on MyApiDoc
 
 ## Bugs
-All objects don't get properly completed (e.g. "pages")
-
 Some log entries are unnecessarily long (e.g. in for loops and assignments)
 
 ```
@@ -24,4 +22,6 @@ Store API (doc) directories so that updates can be easier
 Add support for string interpolation
 
 ## Other
+Write documentation structure documentation and other use-instructions.
+
 When printing models, don't reorder properties
