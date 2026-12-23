@@ -63,6 +63,12 @@ The web application will use these to access the database.
 ## Writing API documentation
 TODO: Write instructions
 
+## Accessing the API documentation
+Use the console's doc:update command to update / store the documentation you've written.
+
+Afterwards, the API will serve the documentation you've written. 
+See [(documentation) API documentation](data/doc/api/api-doc.md) on how to use the API. 
+
 ## Writing tests
 TODO: Write instructions
 
