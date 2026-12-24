@@ -8,6 +8,8 @@ Each model type is listed under its own header (of level 2).
 
 Replace all `{{ ... }}` sections with your own content.
 
+See the [example](model-types-example.md) if needed.
+
 ## {{ Name of this model type }}
 {{ Description of this model type.  
    May span multiple lines. All content until the `Properties:` line is included in the description. }}

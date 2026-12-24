@@ -89,4 +89,4 @@ Posts a new example or examples for people to read. Use NDJSON to post multiple 
 - Status codes:
   - 200: Successfully retrieved the example
   - 404: Example not found
-- Body: Example
+- Body: [Example](model-types-example.md#example)
