@@ -1,6 +1,6 @@
 # My Api Doc
-Version: **v0.2**  
-Updated: 2026-12-09
+Version: **v1.0.1**  
+Updated: 2026-12-24
 
 ## Table of Contents
 - [Enumerations](#enumerations)
@@ -97,7 +97,7 @@ Links an additional required scope to an auth-scope link
 Additional Node Auth Scope Requirement contains the following 2 properties:
 - **Scope Link Id** - `scopeLinkId: Int` - ID of the auth-scope link that requires the additional scope
   - Refers to [Node Auth Scope Link](#node-auth-scope-link)
-- **Documented Scope Id** - `documentedScopeId: Int` - ID of the additional authorization scope required by the node.
+- **Scope Id** - `scopeId: Int` - ID of the additional authorization scope required by the node.
   - Refers to [Documented Scope](#documented-scope)
 
 #### Api
@@ -105,12 +105,13 @@ Represents a documented API
 
 ##### Details
 - **Chronologically** indexed
-- Uses 2 database **indices**: `name`, `created`
+- Uses 3 database **indices**: `name`, `created`, `is_default`
 
 ##### Properties
-Api contains the following 2 properties:
+Api contains the following 3 properties:
 - **Name** - `name: String` - (Human readable) name of this API
 - **Created** - `created: Instant` - Time when this api was added to the database
+- **Is Default** - `isDefault: Boolean` - Whether this API is targeted by default when no API is explicitly specified
 
 ##### Referenced from
 - [Api Node Group](#api-node-group).`apiId`
@@ -153,9 +154,9 @@ Api Node Method Implementation contains the following 6 properties:
   - Refers to [Doc Update](#doc-update)
 - **Node Id** - `nodeId: Int` - ID of the API node that contains this implementation.
   - Refers to [Documented Api Node](#documented-api-node)
+- **Method** - `method: Method` - The implemented method.
 - **Removing Update Id** - `removingUpdateId: Option[Int]` - ID of the update that removed or replaced this element (version)
   - Refers to [Doc Update](#doc-update)
-- **Method** - `method: Method` - The implemented method.
 - **Description** - `description: String` - A description of this implementation.
 - **Requires Request Body** - `requiresRequestBody: Boolean` - Whether a request body is required for this implementation.
 
@@ -495,7 +496,7 @@ Documented Scope contains the following 4 properties:
   - Refers to [Doc Update](#doc-update)
 
 ##### Referenced from
-- [Additional Node Auth Scope Requirement](#additional-node-auth-scope-requirement).`documentedScopeId`
+- [Additional Node Auth Scope Requirement](#additional-node-auth-scope-requirement).`scopeId`
 - [Node Auth Scope Link](#node-auth-scope-link).`scopeId`
 
 ### Example

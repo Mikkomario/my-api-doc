@@ -33,7 +33,7 @@ object MethodImplementationTarget
 	private class MethodImplementationApiTarget(implementationId: Int) extends AbstractPathTarget[Int] with ApiTarget
 	{
 		override protected def _resolve(validate: Boolean)(implicit connection: Connection): Either[RequestResult, Int] =
-			AccessApiNodeGroup.all.whereNodeMethodImplementations.withId(implementationId).id.pull.toRight {
+			AccessApiNodeGroup.all.whereNodeMethodImplementations.withId(implementationId).apiId.pull.toRight {
 				RequestResult(NotFound, s"Invalid method implementation ID $implementationId")
 			}
 	}
