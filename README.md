@@ -61,7 +61,12 @@ LoadCredential=db-password:/etc/credstore/db-password
 The web application will use these to access the database.
 
 ## Writing API documentation
-TODO: Write instructions
+Follow the [API nodes document template](data/doc/input-templates/api-nodes-input-template.md) to write the API documentation.  
+You can also define custom model types using the [model types file template](data/doc/input-templates/model-types-template.md).  
+Feel free to split the documentation into multiple files if you want.
+
+Once you've written the documentation, you can use the console's `doc:update` command to 
+update / store it.
 
 ## Accessing the API documentation
 Use the console's doc:update command to update / store the documentation you've written.

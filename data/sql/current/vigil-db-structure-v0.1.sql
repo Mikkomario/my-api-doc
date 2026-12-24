@@ -73,7 +73,7 @@ CREATE TABLE `token`(
 	CONSTRAINT vg_t_t_parent_ref_fk FOREIGN KEY vg_t_t_parent_ref_idx (parent_id) REFERENCES `token`(`id`) ON DELETE SET NULL
 )Engine=InnoDB DEFAULT CHARACTER SET utf8 DEFAULT COLLATE utf8_general_ci;
 
--- Used for allowing certain token types (templates) to generate new tokens of other types
+-- Used for allowing certain token types (input-templates) to generate new tokens of other types
 -- owner_template_id:   ID of the token template that has been given the right to generate new tokens
 -- granted_template_id: ID of the template applied to the generated tokens
 -- revokes_original:    Whether generating a new token revokes the token used for authorizing that action
