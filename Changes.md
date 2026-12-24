@@ -4,6 +4,7 @@
 Bugfixes for the initial release
 ### Status
 - Development started 24.12.2026
+- Released 24.12.2026
 ### Bugfixes
 - Fixed the DB structure document and its generation; The previous version contained a column `documented_scope_id` 
   where code expected `scope_id`.
