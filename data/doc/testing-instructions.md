@@ -5,7 +5,7 @@ You need to first document your API before you can test it.
 Once you have the documentation written, write one or more [test files](#test-file-structure). 
 Then use the console's `test` command to run them.
 
-Review the console's documentation for more information about running the tests.
+Review the [console's documentation](my-api-doc-console-doc.md) for more information about running the tests.
 
 ## Test file structure
 API tests are written in Markdown files. Each test is described in its own section under header level 2, 

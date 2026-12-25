@@ -1,8 +1,25 @@
 # MyApiDoc
 MyApiDoc is a tool for documenting and testing APIs. 
 It consists of two components:
-1. A command line console for updating the documentation and running tests
-2. An API for serving the documentation
+1. A [command line console](data/doc/my-api-doc-console-doc.md) for updating the documentation and running tests
+2. An [API](data/doc/api/api-doc.md) for serving the documentation
+
+Table of contents:
+- [Available documentation](#available-documentation)
+- [Setting up MyApiDoc](#setting-up-myapidoc)
+- [Writing API documentation](#writing-api-documentation)
+- [Accessing the API documentation](#accessing-the-api-documentation)
+- [Testing your API](#testing-your-api)
+
+## Available documentation
+Besides this README, the following documents are available for you to study:
+- [Console documentation](data/doc/my-api-doc-console-doc.md)
+- [Documentation API's documentation](data/doc/api/api-doc.md)
+- [API documentation templates](data/doc/input-templates/api-nodes-input-template.md) and 
+  [examples](data/doc/input-templates/api-nodes-example.md)
+- [Custom model type templates](data/doc/input-templates/model-types-template.md) and 
+  [examples](data/doc/input-templates/model-types-example.md)
+- [Testing instructions](data/doc/testing-instructions.md)
 
 ## Setting up MyApiDoc
 This section contains instructions on how to set up MyApiDoc console and API.
@@ -74,8 +91,7 @@ Use the console's doc:update command to update / store the documentation you've 
 Afterwards, the API will serve the documentation you've written. 
 See [(documentation) API documentation](data/doc/api/api-doc.md) on how to use the API. 
 
-## Writing tests
-TODO: Write instructions
-
-## Running tests
-TODO: Write instructions
+## Testing your API
+Follow [testing instructions](data/doc/testing-instructions.md) on how to write your own API tests.  
+Once you've written tests, you can use the 
+[console's test commands](data/doc/my-api-doc-console-doc.md#testing-commands) to run them.
