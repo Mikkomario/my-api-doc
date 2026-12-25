@@ -2,28 +2,55 @@
 This document provides instructions on how to write and run API tests.  
 You need to first document your API before you can test it.
 
+Once you have the documentation written, write one or more [test files](#test-file-structure). 
+Then use the console's `test` command to run them.
+
+Review the console's documentation for more information about running the tests.
+
 ## Test file structure
-Test files are pretty simple. Each test is described in its own section under header level 2, 
+API tests are written in Markdown files. Each test is described in its own section under header level 2, 
 where the header determines the name of the test.
 
 After the test header, there's space for an optional description.
 
 The test code needs to be written inside a code block. E.g:
 ```
+// Example test
 print: "Hello world"
 ```
 
-The test code follows a custom syntax described in this document.
+The test code follows a [custom syntax](#test-code-syntax) described in this document.
 
 ## Test code syntax
 The test is compiled and run one line at a time.
 
+Each line contains one [statement](#statements), and may contain multiple [expressions](#expressions).  
+Statements can manipulate variables, which keep their value between tests.
+
 In the templates below, you can replace `{{ ... }}` with your own content.
 
 ### Statements
-Statements start each line of code. Below is listed each statement you can run.
+Statements start each line of code.
+
+The following statements are supported:
+- [API requests](#request-statement)
+- [assert](#assert-statement)
+- [assignment](#assignment) (a = b)
+- [comment](#comment-line) (// ...)
+- [FAIL](#fail-statement)
+- [for](#for-loop)
+- [if](#if-statement)
+- [persist](#persist-statement)
+- [prefer](#prefer-statement)
+- [print](#print-statement)
+- [run](#run-statement)
+- [use](#use-statement)
+- [wait](#wait-statement)
+- [while](#while-loop)
 
 The `:` character after each statement is optional. E.g. you can write `print: "text"` or `print "text"`.
+
+The following sections describe each statement in detail.
 
 #### Assignment
 Example: `email = "test@domain.com"`  
@@ -204,7 +231,24 @@ Comments may be used to clarify the code. They are also printed to test logs.
 ### Expressions
 Expressions resolve into values that are used in statements. 
 
-Below are listed the supported expressions.
+The following expressions are supported:
+- [arrays](#arrays) (`[...]`)
+- [combinations](#combinations) (`+`, `-`)
+- [comparison operators](#comparison) (`==`, `<`, `>`, etc.)
+- [contains](#contains)
+- [CSV](#csv-parsing)
+- [exists](#exists)
+- [find](#find)
+- [hard-coded values](#hard-coded-values)
+- [inverse](#inverse) (`-`, `!`)
+- [last](#last-response-reference)
+- [logical operators](#logical-operators) (`&&`, `||`)
+- [now](#current-timestamp)
+- [prompt](#prompting-the-user)
+- [property references](#object-properties)
+- [variable references](#variable-references)
+
+The following sections describe each expression type in detail.
 
 #### Hard-coded values
 Example: `"text"`, `1` or `true`
@@ -223,6 +267,42 @@ Example: `userId`
 
 Reads the current value of a variable. Variable values are specified using [assignments](#assignment). 
 If the variable hasn't been defined, yields `null`.
+
+#### Last response reference
+Example: `last` or `last.status`
+
+Whenever an API request is executed, it's result may be referenced using `last`.  
+`last` without any property / extension refers to the last response body, which may be `null`.
+
+The following properties are also supported:
+- `last.status` | `last.status.code`: Returns the HTTP status code of the last response. E.g. `200`.
+- `last.body` | `last.value`: Returns the body of the last response.
+- `last.succeeded` | `last.success`: Returns `true` if the last response was successful (HTTP status codes 200-399).
+- `last.failed` | `last.failure`: Returns true if the last response was a failure response (HTTP status codes >= 400)
+
+Notice that response body properties take precedence over these properties. 
+For example, if the request yields a 200 response containing `{ "success": false, "message": "..." }`, 
+calling `last.success` will yield `false`. 
+In these instances, you can use the alternative property names as a workaround.
+
+#### Object properties
+Example: `result.items` or `results.isEmpty`.
+
+Reads the property of a model/object type value. 
+For example, calling `var.name` when `var` is defined as `{ "name": "Tester" }` will yield `"Tester"`.
+
+The following properties are also supported, and are not necessarily limited to object type values:
+- `.isEmpty`: Returns true if the value is `null`, an empty array, an empty object, or an empty string.
+- `.nonEmpty` | `.isDefined`: Returns the inverse of `.isEmpty`
+- `.size` | `.length`: Returns the length of an array value, or the length of a string. 
+  - For other types, converts them to arrays before evaluating; 
+    This causes most values to evaluate to `1` and `null` to evaluate to `0`.
+- `.head` | `.first`: Returns the first item in an array, or the first character of a string.
+  - Other types are converted into arrays before evaluating, causing most to yield the value itself.
+- `.n` where `n` is an integer: Returns the nth element of the array, or `null`.
+
+Notice that non-null object properties take precedence over custom properties. 
+For example, calling `var.size` when `var` is defined as `{ "size": 3 }` will yield `3`.
 
 #### Comparison
 Example: `userId == 2`
@@ -261,14 +341,63 @@ Combines two or more expressions into a single expression.
 The exact effect depends on the data type of the processed value. The most common use-cases include 
 string concatenation, arithmetic operations and array concatenation.
 
+Here are some supported combinations:
+- String + Any: Appends the string
+- Number +/- Number: Mathematical operation
+- Timestamp - Timestamp: Returns the duration between these timestamps
+- Timestamp +/- Duration: Shifts the timestamp by the specified duration
+- Duration +/- Duration: Mathematical operation
+- Collection + Any: Appends the item or items to the collection
+- Collection - Any: Removes the item or items from the collection
+
 #### Arrays
 Example: `[1, userId, userId == 2]`
 
 Contains any number of expressions and returns their value as an array.
+
+#### Prompting the user
+Example: `prompt: "Email address for testing:"`
+
+Requests the user (test caller) to specify a value. Returns the value specified by the user.
+
+Supports input for sensitive values, preventing them from ever being logged. 
+Sensitive mode is activated by adding `sensitive:` before the prompt. E.g. `prompt: sensitive: {{ prompt to display }}`.
 
 #### Current timestamp
 Example: `now`
 
 Returns the current timestamp when this expression is evaluated.
 
-TODO: Continue
+#### Collection functions
+A few collection functions are supported.
+
+Function syntax is as follows: `{{ function name }}({{ params }}): {{ expression }}`.  
+For example: `find(results): _.isSuccess`.
+
+The iterated element may be referenced via `_` in the expression / function body.
+
+##### Find
+Example: `find(results): _.isSuccess`
+
+Iterates over a collection. Returns the first element for which the specified expression returns `true`. 
+If no such item is found, returns `null`.
+
+##### Exists
+Example: `exists(results): _.isSuccess`
+
+Iterates over a collection. Returns `true` if the specified expression returns `true` for any element.
+
+##### Contains
+Example: `contains(numbers): 2` or `contains(numbers, 2)`
+
+Iterates over a collection. Returns true if the collection contains the specified item (tested using `==`).
+
+This function supports two syntax options:
+1. Regular function syntax: The searched item follows the function definition. E.g. `contains(numbers): 2`
+2. Two parameters -version: The searched item is passed as the second parameter. E.g. `contains(numbers, 2)`
+
+#### CSV parsing
+Example: `CSV: "/home/me/example.csv"`
+
+Evaluates the expression following `CSV:`, expecting a path to a CSV file. 
+Parses the CSV contents into an array of (JSON) objects. Returns the parsed array.
