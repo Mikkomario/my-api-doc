@@ -1,5 +1,13 @@
 # MyApiDoc - Version history
 
+## v1.0.2
+Additional bugfixes
+### Status
+- Development started and ended 28.12.2026
+### Bugfixes
+- Fixed a bug that caused all method implementation calls to check for `GET` authorization instead of 
+  the implementation's method.
+
 ## v1.0.1
 Bugfixes for the initial release
 ### Status

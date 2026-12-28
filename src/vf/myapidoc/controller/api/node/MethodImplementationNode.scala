@@ -59,9 +59,9 @@ class MethodImplementationNode(target: MethodImplementationTarget) extends LeafN
 						// Looks up the authorization requirement that applies to this implementation
 						val parentIds = impl.accessNode.bottomToTopIterator.drop(1).map { _.id }.caching
 						val authLinks = NotEmpty(AccessNodeAuthTypeLinks.detailed.active
-							.ofNode(impl.nodeId).applyingToMethod(method).pull) match
+							.ofNode(impl.nodeId).applyingToMethod(impl.method).pull) match
 						{
-							case Some(directLinks) => directLinks.bestMatch { _.method.contains(method) }
+							case Some(directLinks) => directLinks.bestMatch { _.method.contains(impl.method) }
 							case None =>
 								parentIds.iterator
 									.map { parentId =>
